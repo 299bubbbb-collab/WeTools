@@ -11,7 +11,7 @@
   var variants = document.getElementById('variants')
   var panelHint = document.getElementById('panelHint')
   var ctxText = document.getElementById('ctxText')
-  var ctxStatus = document.getElementById('ctxStatus')
+  var editorReplies = document.getElementById('editorReplies')
   var draftInput = document.getElementById('draft')
   var idDots = document.getElementById('idDots')
   var scenes = document.getElementById('scenes')
@@ -54,8 +54,14 @@
     if (!a || !a.context) { panelSummary.textContent = '正等你粘贴聊天截图…'; return }
     panelSummary.textContent = a.context.summary || '（暂无摘要）'
     panelDot.classList.toggle('err', !!state.error)
-    panelHint.textContent = (state.error ? '错误：' + state.error : '') ||
-      (a.context.count ? ('共 ' + a.context.count + ' 条对话 · 置信度 ' + Math.round((a.context.confidence || 0) * 100) + '%') : '')
+    panelHint.textContent = state.error
+      ? ('错误：' + state.error + ' · 双击展开')
+      : ('粘贴截图 · 双击展开' + (a.context.count ? ' · ' + a.context.count + ' 条对话' : ''))
+  }
+
+  function rowHtml(r, i) {
+    return '<div class="reply" data-idx="' + i + '" style="--c:' + r.color + '" title="' + escapeHtml(r.name) + '">' +
+      '<span class="tone"></span><span class="text">' + escapeHtml(r.text) + '</span></div>'
   }
 
   function renderReplies() {
@@ -63,17 +69,12 @@
     var list = (a && a.replies) || []
     lastReplies = list
     if (!list.length) {
-      variants.innerHTML = '<div class="reply" style="--c:#94a3b8"><div class="text">还没有话术。粘贴聊天截图，或双击圆环手动生成。</div></div>'
+      variants.innerHTML = '<div class="reply" style="--c:#94a3b8"><span class="tone"></span><span class="text">还没有话术。粘贴聊天截图，或双击圆环手动生成。</span></div>'
+      if (editorReplies) editorReplies.innerHTML = ''
       return
     }
-    variants.innerHTML = list.map(function (r, i) {
-      return '<div class="reply" data-idx="' + i + '" style="--c:' + r.color + '">' +
-        '<div class="rep-head"><span class="tone">' + escapeHtml(r.name) + '</span><span class="copy-tip">点击复制</span></div>' +
-        '<div class="text">' + escapeHtml(r.text) + '</div>' +
-        (r.cost ? '<div class="cost">代价 · ' + escapeHtml(r.cost) + '</div>' : '') +
-        '<div class="meta">' + escapeHtml(r.reason || '') + (r.risk ? '<span class="risk">风险 · ' + escapeHtml(r.risk) + '</span>' : '') + '</div>' +
-        '</div>'
-    }).join('')
+    variants.innerHTML = list.map(rowHtml).join('')
+    if (editorReplies) editorReplies.innerHTML = list.map(rowHtml).join('')
   }
 
   function dotHtml(item, selected, kind) {
@@ -112,7 +113,7 @@
   function expand() {
     root.classList.add('expanded')
     root.classList.remove('ring-mode')
-    smma.resizeOverlay({ width: 404, height: 580 })
+    smma.resizeOverlay({ width: 392, height: 560 })
   }
 
   function collapse() {
@@ -127,11 +128,11 @@
     root.classList.remove('ring-mode')
     var a = state && state.analysis
     if (a && a.context) ctxText.value = a.context.summary || ''
-    ctxStatus.textContent = a && a.context && a.context.overridden
-      ? '使用你改写的摘要（清空则恢复自动摘要）'
-      : '上下文摘要（可直接改，改完会覆盖自动摘要）'
+    ctxText.placeholder = a && a.context && a.context.overridden
+      ? '使用你改写的摘要（清空恢复自动摘要）'
+      : '上下文摘要（可直接改）'
     draftInput.value = (state && state.last && state.last.draft) || ''
-    smma.resizeOverlay({ width: 404, height: 720 })
+    smma.resizeOverlay({ width: 392, height: 780 })
     smma.openEditor()
   }
 
@@ -152,20 +153,24 @@
   })
 
   document.getElementById('btnCollapse').addEventListener('click', collapse)
+  document.getElementById('btnClose').addEventListener('click', collapse)
   panelSummary.title = '点击编辑上下文'
   panelSummary.addEventListener('click', enterEditor)
 
-  variants.addEventListener('click', function (e) {
-    var card = e.target.closest('.reply')
-    if (!card) return
-    var idx = Number(card.getAttribute('data-idx'))
-    var r = lastReplies[idx]
-    if (!r) return
-    smma.copy(r.text)
-    ring.classList.add('flash')
-    setTimeout(function () { ring.classList.remove('flash') }, 460)
-    toast('已复制「' + r.name + '」这版')
-  })
+  function bindReplyCopy(el) {
+    if (!el) return
+    el.addEventListener('click', function (e) {
+      var card = e.target.closest('.reply')
+      if (!card) return
+      var idx = Number(card.getAttribute('data-idx'))
+      var r = lastReplies[idx]
+      if (!r) return
+      smma.copy(r.text)
+      toast('已复制 · 未发送')
+    })
+  }
+  bindReplyCopy(variants)
+  bindReplyCopy(editorReplies)
 
   function regenerate(extra) {
     var payload = Object.assign({
@@ -179,7 +184,6 @@
     smma.analyze(payload).then(function (s) {
       applyState(s)
       edHint.textContent = '已生成三版'
-      ctxStatus.textContent = payload.contextText ? '使用你改写的摘要' : '上下文摘要（可直接改）'
     }).catch(function (err) {
       setBusy(false)
       edHint.textContent = '生成失败：' + (err && err.message ? err.message : err)

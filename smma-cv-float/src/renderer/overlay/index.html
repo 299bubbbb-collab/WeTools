@@ -8,8 +8,8 @@
 </head>
 <body>
   <div id="root" class="ring-mode">
-    <div id="ringWrap" title="悬停预览，单击展开，双击编辑">
-      <div id="ring"><div id="ringCore">话术</div></div>
+    <div id="ringWrap" title="悬停预览 · 单击展开 · 双击编辑">
+      <div id="ring"></div>
     </div>
 
     <div id="panel">
@@ -21,27 +21,30 @@
 
       <div id="variants"></div>
       <div id="panelHint"></div>
+    </div>
 
-      <div id="editor">
-        <div id="ctxStatus">上下文摘要（可直接改，改完会覆盖自动摘要）</div>
-        <textarea id="ctxText" placeholder="例：他其实在等一个更低的价格，先说清回本逻辑。"></textarea>
-
-        <div class="row-label">对方身份</div>
+    <div id="editor">
+      <div class="ed-head">
         <div id="idDots" class="dots"></div>
-        <div class="row-label">沟通场景</div>
-        <div id="scenes" class="dots"></div>
-
-        <input id="draft" placeholder="你想表达的重点（可选，例如：催一下方案进度）" />
-        <div class="btns">
-          <button id="btnRun">生成三版</button>
-          <button id="btnReread" class="secondary">重读屏幕</button>
-          <button id="btnPaste" class="secondary">粘贴截图</button>
-        </div>
-        <div id="edHint"></div>
+        <button id="btnClose" title="关闭">×</button>
       </div>
 
-      <div id="toast"></div>
+      <textarea id="ctxText" placeholder="上下文摘要（可直接改）"></textarea>
+      <input id="draft" placeholder="你要表达的意思（可空）" />
+      <div id="scenes" class="dots"></div>
+
+      <div class="sep"></div>
+      <div id="editorReplies"></div>
+
+      <div class="btns">
+        <button id="btnRun">生成三版</button>
+        <button id="btnReread" class="secondary">重读屏幕</button>
+        <button id="btnPaste" class="secondary">粘贴截图</button>
+      </div>
+      <div id="edHint"></div>
     </div>
+
+    <div id="toast"></div>
   </div>
 
   <script src="../../shared/engine.js"></script>
