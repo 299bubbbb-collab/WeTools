@@ -34,7 +34,8 @@
     { id: 'ask', name: '求助', color: '#BA7517' },
     { id: 'thanks', name: '致谢', color: '#7F77DD' },
     { id: 'refuse', name: '拒绝', color: '#D4537E' },
-    { id: 'sales', name: '客户沟通', color: '#888780' }
+    { id: 'sales', name: '客户沟通', color: '#888780', hidden: true },
+    { id: 'normal', name: '正常', color: '#888780' }
   ]
 
   var EMOTIONS = [
@@ -515,6 +516,20 @@
         '{who}，谢谢您想到我。这次「{thing}」我可能帮不上，怕做不好反而耽误您；如果您需要替代方案，我随时在。',
         '{who}，真的很抱歉，「{thing}」这次我接不了。不是不想帮，是怕辜负您的信任。'
       ]
+    },
+    normal: {
+      normal: [
+        '{who}，关于「{thing}」，我整理了一版先跟您对一下：方向没问题我就按这个推进，您看合适吗？',
+        '{who}，「{thing}」想跟您同步一下我的想法，确认后我再动手，省得来回返工。'
+      ],
+      blade: [
+        '{who}，「{thing}」不能再悬着了。您给我一个明确结论，我立刻执行；定不下来我这边没法往下走。',
+        '{who}，「{thing}」需要您拍板。再拖下去影响的是整体进度，您定个方向，我马上动。'
+      ],
+      soft: [
+        '{who}，「{thing}」不急，您方便的时候给我个回复就行，我先把能准备的准备好。',
+        '{who}，打扰了。「{thing}」我先按理解放着，您有空看一眼，有问题随时说。'
+      ]
     }
   }
 
@@ -526,6 +541,18 @@
   function normalizeScenario(id) {
     var found = SCENARIOS.filter(function (x) { return x.id === id })[0]
     return found || SCENARIOS[5]
+  }
+
+  // 自定义身份/类别：运行时传入 {id,name,color}，这里规整成统一结构
+  function asTag(v) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && v.id) {
+      return { id: String(v.id), name: String(v.name || v.id), color: String(v.color || '#888780') }
+    }
+    return null
+  }
+
+  function resolveIdentity(v) {
+    return asTag(v) || normalizeIdentity(v)
   }
 
   function buildSlots(opts, context) {
@@ -569,8 +596,8 @@
     return out
   }
 
-  function rulesGenerate(opts, context, scenarioId, objection) {
-    var scenario = normalizeScenario(scenarioId)
+  function rulesGenerate(opts, context, scenario, objection) {
+    var scenarioId = scenario && scenario.id
     var slots = buildSlots(opts, context)
     var seed = (context.summary || '') + '|' + (opts.draft || '') + '|' + scenarioId
     var bank
@@ -578,7 +605,8 @@
       var obj = objection && objection.id
       bank = SALES_BANK[obj] || SALES_BANK.none
     } else {
-      bank = SCENE_BANK[scenarioId] || SCENE_BANK.urge
+      // 内置场景或自定义类别都走 SCENE_BANK；未命中（自定义）回退通用 normal 库
+      bank = SCENE_BANK[scenarioId] || SCENE_BANK.normal
     }
     return ['normal', 'blade', 'soft'].map(function (tone) {
       var list = bank[tone] || []
@@ -591,7 +619,7 @@
 
   var UNSAFE = /伪造|造假|造谣|诽谤|抹黑|威胁|恐吓|百分百|一定成功|保证赚|政治|涉黄|违法/
 
-  function normalizeModelReplies(raw, opts, context, scenarioId) {
+  function normalizeModelReplies(raw, opts, context, scenario) {
     if (!Array.isArray(raw) || !raw.length) return null
     var byTone = {}
     raw.forEach(function (r) {
@@ -603,7 +631,6 @@
       byTone[tone] = r
     })
     if (!byTone.normal || !byTone.blade || !byTone.soft) return null
-    var scenario = normalizeScenario(scenarioId)
     return ['normal', 'blade', 'soft'].map(function (tone) {
       var r = byTone[tone]
       var reply = makeReply(tone, r.text, context, scenario)
@@ -634,18 +661,28 @@
         draft: options.draft
       })
 
-    var scenarioId = options.scenario || detectScenario(context.summary + ' ' + (options.draft || ''), options.draft)
-    var scenario = normalizeScenario(scenarioId)
-    var identity = normalizeIdentity(options.identity)
+    var scenario, scenarioId
+    var scenarioTag = asTag(options.scenario)
+    if (scenarioTag) {
+      scenario = scenarioTag
+      scenarioId = scenarioTag.id
+    } else if (options.scenario) {
+      scenarioId = options.scenario
+      scenario = normalizeScenario(scenarioId)
+    } else {
+      scenarioId = detectScenario(context.summary + ' ' + (options.draft || ''), options.draft)
+      scenario = normalizeScenario(scenarioId)
+    }
+    var identity = resolveIdentity(options.identity)
     var objection = detectObjection(lower(context.summary + ' ' + (options.draft || '')))
     var stage = detectStage(messages, options.prevStageId)
 
     var replies = null
     if (options.modelReplies) {
-      replies = normalizeModelReplies(options.modelReplies, options, context, scenarioId)
+      replies = normalizeModelReplies(options.modelReplies, options, context, scenario)
     }
     var source = replies ? 'model' : 'rule'
-    if (!replies) replies = rulesGenerate(options, context, scenarioId, objection)
+    if (!replies) replies = rulesGenerate(options, context, scenario, objection)
 
     return {
       context: context,

@@ -138,9 +138,12 @@ input { font-family: inherit; }
 }
 .ed-head { display: flex; align-items: center; gap: 8px; flex: none; padding-bottom: 2px; cursor: grab; }
 .ed-head:active { cursor: grabbing; }
-.dots { display: flex; gap: 8px; align-items: center; }
-.idot { width: 9px; height: 9px; border-radius: 50%; cursor: pointer; position: relative; }
-.idot.sel { outline: 1px solid var(--ink); outline-offset: 2px; }
+.dotrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dots { display: flex; gap: 10px; align-items: center; }
+/* 两行点共用一套规格：8px、间距 10px、选中环一致 */
+.dot { width: 8px; height: 8px; border-radius: 50%; cursor: pointer; position: relative; flex: none; transition: transform .15s; }
+.dot:hover { transform: scale(1.35); }
+.dot.sel { outline: 1.5px solid var(--ink); outline-offset: 2.5px; }
 .ed-grip { flex: 1; height: 10px; }
 .icon { width: 22px; height: 22px; border-radius: 6px; font-size: 15px; line-height: 1; color: var(--faint); }
 .icon:hover { background: var(--soft); color: var(--ink-2); }
@@ -159,6 +162,9 @@ input { font-family: inherit; }
 .ctx .st { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; background: var(--grey); }
 .ctx .st.green { background: var(--green); }
 .ctx .st.coral { background: var(--coral); }
+.ctx .st.reading { background: var(--blue); animation: pulse .9s infinite; }
+#root.reading .ctx { border-color: var(--blue); }
+#root.reading .panel-dot { background: var(--blue); animation: pulse .9s infinite; }
 .ctx-text {
   font-size: 12px; line-height: 1.65; color: var(--ink-2);
   max-height: 112px; overflow-y: auto; outline: none;
@@ -182,10 +188,27 @@ input { font-family: inherit; }
 .draft-row input { flex: 1; border: 0; outline: none; background: transparent; font-size: 12px; color: var(--ink-2); padding: 6px 0; user-select: text; }
 .draft-row input::placeholder { color: var(--faint); }
 
-.scenes { display: flex; gap: 12px; padding: 2px 3px; flex: none; }
+.scenes { display: flex; gap: 10px; padding: 2px 3px; flex: none; align-items: center; }
+/* .sdot 与 .dot 视觉统一（保留类名供选择器兼容） */
 .sdot { width: 8px; height: 8px; border-radius: 50%; cursor: pointer; position: relative; transition: transform .15s; }
-.sdot:hover { transform: scale(1.25); }
-.sdot.sel { outline: 1px solid var(--ink); outline-offset: 2px; }
+.sdot:hover { transform: scale(1.35); }
+.sdot.sel { outline: 1.5px solid var(--ink); outline-offset: 2.5px; }
+
+/* 点后的自定义输入区：+ 号点开一个小输入框 */
+.add-chip {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 1px dashed var(--faint); color: var(--faint);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; line-height: 1; cursor: pointer; flex: none;
+  transition: border-color .15s, color .15s, transform .15s;
+}
+.add-chip:hover { border-color: var(--muted); color: var(--ink-2); transform: scale(1.12); }
+.add-input {
+  width: 0; opacity: 0; border: 0; outline: none; background: var(--soft);
+  border-radius: 6px; padding: 0; font-size: 11px; color: var(--ink-2);
+  transition: width .15s ease, opacity .15s ease, padding .15s ease;
+}
+.add-input.open { width: 90px; opacity: 1; padding: 4px 8px; }
 
 .replies { flex: 1; overflow-y: auto; display: flex; flex-direction: column; border-top: 1px solid var(--line-2); }
 .replies::-webkit-scrollbar { width: 3px; }

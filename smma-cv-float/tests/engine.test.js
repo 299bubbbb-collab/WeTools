@@ -104,3 +104,26 @@ test('cleanTranscript 去空去重限长', function () {
   const out = Engine.cleanTranscript([' 你好 ', '', '你好', 'a'], 10)
   assert.deepEqual(out, ['你好'])
 })
+
+test('「正常」场景：三版齐全且来源为规则', function () {
+  const res = Engine.recommend({ text: '对方：在吗？', identity: 'peer', scenario: 'normal', draft: '同步一下方案进度' })
+  assert.equal(res.scenario.id, 'normal')
+  assert.equal(res.source, 'rule')
+  assert.deepEqual(res.replies.map(r => r.tone), ['normal', 'blade', 'soft'])
+  assert.ok(res.replies[0].text.length >= 8)
+})
+
+test('自定义类别：传对象 {id,name,color}，回退通用库并保留名称', function () {
+  const custom = { id: 'c_leave', name: '请假', color: '#6B7280' }
+  const res = Engine.recommend({
+    text: '对方：明天能来一趟吗？',
+    identity: { id: 'c_boss', name: '主管', color: '#333' },
+    scenario: custom,
+    draft: '请一天假'
+  })
+  assert.equal(res.scenario.id, 'c_leave')
+  assert.equal(res.scenario.name, '请假')
+  assert.equal(res.identity.name, '主管')
+  assert.equal(res.source, 'rule')
+  assert.deepEqual(res.replies.map(r => r.tone), ['normal', 'blade', 'soft'])
+})

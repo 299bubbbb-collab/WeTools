@@ -35,7 +35,9 @@ const DEFAULT_CONFIG = {
     identity: 'peer',
     scenario: '',
     draft: ''
-  }
+  },
+  customIdentities: [], // 用户自建身份 [{id,name,color}]
+  customScenarios: []   // 用户自建类别
 }
 
 function deepMerge(base, patch) {

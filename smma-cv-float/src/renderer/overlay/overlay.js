@@ -49,6 +49,10 @@
   var drag = null
   var suppressClick = false
   var toastTimer = null
+  var customScenarios = []   // 用户自建类别 [{id,name,color}]
+  var customIdentities = []  // 用户自建身份
+  var CUSTOM_COLORS = ['#6B7280', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6']
+  var pendingRun = false     // 生成进行中又点了别的：结束后补跑一次
 
   /* ---------------- 基础 ---------------- */
 
@@ -74,23 +78,46 @@
 
   function setCtxStatus(kind) {
     ctxSource = kind
-    ctxStatus.className = 'st' + (kind === 'green' ? ' green' : kind === 'coral' ? ' coral' : '')
-    panelDot.style.background = kind === 'green' ? 'var(--green)' : kind === 'coral' ? 'var(--coral)' : 'var(--grey)'
+    var cls = kind === 'green' ? ' green' : kind === 'coral' ? ' coral' : kind === 'reading' ? ' reading' : ''
+    ctxStatus.className = 'st' + cls
+    panelDot.style.background = kind === 'green' ? 'var(--green)' : kind === 'coral' ? 'var(--coral)' : kind === 'reading' ? 'var(--blue)' : 'var(--grey)'
+  }
+
+  function setReading(v) {
+    root.classList.toggle('reading', !!v)
+    if (v) setCtxStatus('reading')
   }
 
   /* ---------------- 渲染 ---------------- */
 
+  function isCustomId(id) { return typeof id === 'string' && id.indexOf('c_') === 0 }
+
+  function allIdentities() { return Engine.IDENTITIES.concat(customIdentities) }
+  function allScenarios() {
+    return Engine.SCENARIOS.filter(function (s) { return !s.hidden }).concat(customScenarios)
+  }
+
   function renderIdentityDots() {
-    idDots.innerHTML = Engine.IDENTITIES.map(function (x) {
-      return '<span class="idot' + (x.id === identity ? ' sel' : '') + '" data-id="' + x.id + '" title="' + x.name + '" style="background:' + x.color + '"></span>'
+    idDots.innerHTML = allIdentities().map(function (x) {
+      var tip = x.name + (isCustomId(x.id) ? '（右键删除）' : '')
+      return '<span class="dot idot' + (x.id === identity ? ' sel' : '') + '" data-id="' + x.id + '" title="' + tip + '" style="background:' + x.color + '"></span>'
     }).join('')
   }
 
   function renderScenes() {
-    var list = Engine.SCENARIOS.filter(function (s) { return s.id !== 'sales' })
-    scenes.innerHTML = list.map(function (x) {
-      return '<span class="sdot' + (x.id === scenario ? ' sel' : '') + '" data-id="' + x.id + '" title="' + x.name + '" style="background:' + x.color + '"></span>'
+    scenes.innerHTML = allScenarios().map(function (x) {
+      var tip = x.name + (isCustomId(x.id) ? '（右键删除）' : '')
+      return '<span class="dot sdot' + (x.id === scenario ? ' sel' : '') + '" data-id="' + x.id + '" title="' + tip + '" style="background:' + x.color + '"></span>'
     }).join('')
+  }
+
+  // 把当前选中的 id 解析成引擎可用的对象（自定义类别需要传 name/color）
+  function resolveIdentityObj(id) {
+    return allIdentities().filter(function (x) { return x.id === id })[0] || id
+  }
+  function resolveScenarioObj(id) {
+    if (!id) return undefined
+    return Engine.SCENARIOS.concat(customScenarios).filter(function (x) { return x.id === id })[0] || id
   }
 
   function renderVariants() {
@@ -149,9 +176,17 @@
       // 自动识别来的上下文默认绿点
     }
     if (s.last) {
-      if (s.last.identity && s.last.identity !== identity) {
-        identity = s.last.identity
+      var lid = s.last.identity
+      if (lid && typeof lid === 'object') lid = lid.id
+      if (lid && lid !== identity) {
+        identity = lid
         renderIdentityDots()
+      }
+      var lsc = s.last.scenario
+      if (lsc && typeof lsc === 'object') lsc = lsc.id
+      if (lsc != null && lsc !== scenario) {
+        scenario = lsc
+        renderScenes()
       }
       if (s.last.draft != null && document.activeElement !== draftInput) {
         draftInput.value = s.last.draft
@@ -235,8 +270,28 @@
 
   /* ---------------- 生成 ---------------- */
 
+  // 渲染进程本地即时生成：规则引擎已在本页加载，点切换零延迟出结果
+  function runLocal() {
+    try {
+      var res = Engine.recommend({
+        contextText: (ctxText.textContent || '').trim(),
+        draft: draftInput.value.trim(),
+        identity: resolveIdentityObj(identity),
+        scenario: resolveScenarioObj(scenario)
+      })
+      applyState(Object.assign({ last: { identity: identity, scenario: scenario, draft: draftInput.value } }, res))
+      return res
+    } catch (e) { return null }
+  }
+
+  // 先本地出结果（即时），再让主进程同步状态；模型开启时主进程会用模型结果升级
+  function generate() {
+    runLocal()
+    if (smma.analyze) { run().catch(function () {}) }
+  }
+
   async function run(payload) {
-    if (busy) return
+    if (busy) { pendingRun = true; return }
     if (!smma.analyze) { toast('预览模式：接口未就绪'); return }
     setBusy(true)
     edHint.textContent = '生成中…'
@@ -244,8 +299,8 @@
       var res = await smma.analyze(Object.assign({
         contextText: (ctxText.textContent || '').trim(),
         draft: draftInput.value.trim(),
-        identity: identity,
-        scenario: scenario,
+        identity: resolveIdentityObj(identity),
+        scenario: resolveScenarioObj(scenario),
         useModel: true
       }, payload || {}))
       applyState(Object.assign({ last: { identity: identity, scenario: scenario, draft: draftInput.value } }, res))
@@ -257,39 +312,107 @@
     } finally {
       setBusy(false)
       edHint.textContent = 'Ctrl+V 粘贴截图 · 点行复制 · 永不自动发送'
+      if (pendingRun) { pendingRun = false; run() }
     }
   }
 
   async function readFromScreen() {
     if (!smma.readScreenOnce) { toast('预览模式：无法读屏'); return }
+    setReading(true)
+    edHint.textContent = '正在读取当前窗口…'
     try {
       var r = await smma.readScreenOnce()
       if (!r || !r.lines || !r.lines.length) throw new Error('框选区域没识别到文字')
       ctxText.textContent = r.text
       ctxDirty = false
       setCtxStatus('green')
-      toast('已重读当前窗口')
+      edHint.textContent = '识别到 ' + r.lines.length + ' 行 · 生成中…'
       await run({ text: r.text, contextText: '' })
+      toast('已重读当前窗口')
     } catch (e) {
       setCtxStatus('coral')
       toast(e.message || '读取失败，请粘贴截图')
+    } finally {
+      setReading(false)
+      if (!busy) edHint.textContent = 'Ctrl+V 粘贴截图 · 点行复制 · 永不自动发送'
     }
   }
 
   async function readFromClipboard() {
     if (!smma.readClipboardImage) { toast('预览模式：无法读剪贴板'); return }
+    setReading(true)
+    edHint.textContent = '已粘贴截图，识别中…'
+    toast('已粘贴，正在识别…')
     try {
       var r = await smma.readClipboardImage()
       if (!r || !r.lines || !r.lines.length) throw new Error('截图里没识别到文字')
       ctxText.textContent = r.text
       ctxDirty = false
       setCtxStatus('green')
-      toast('已读取截图，生成中…')
+      edHint.textContent = '识别到 ' + r.lines.length + ' 行 · 生成中…'
       await run({ text: r.text, contextText: '' })
     } catch (e) {
       setCtxStatus('coral')
       toast(e.message || '剪贴板里没有可识别的图片')
+    } finally {
+      setReading(false)
+      if (!busy) edHint.textContent = 'Ctrl+V 粘贴截图 · 点行复制 · 永不自动发送'
     }
+  }
+
+  /* ---------------- 自定义类别 ---------------- */
+
+  function persistCustom() {
+    if (smma.patchConfig) smma.patchConfig({ customScenarios: customScenarios, customIdentities: customIdentities })
+  }
+
+  function addCustom(kind, raw) {
+    var name = String(raw || '').trim()
+    if (!name) return
+    var list = kind === 'identity' ? customIdentities : customScenarios
+    if (list.some(function (x) { return x.name === name })) { toast('已存在「' + name + '」'); return }
+    var id = 'c_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36)
+    var color = CUSTOM_COLORS[list.length % CUSTOM_COLORS.length]
+    list.push({ id: id, name: name, color: color })
+    persistCustom()
+    if (kind === 'identity') { identity = id; renderIdentityDots() }
+    else { scenario = id; renderScenes() }
+    generate()
+    toast('已添加「' + name + '」')
+  }
+
+  function deleteCustom(kind, id) {
+    if (kind === 'identity') {
+      customIdentities = customIdentities.filter(function (x) { return x.id !== id })
+      if (identity === id) identity = 'peer'
+      renderIdentityDots()
+    } else {
+      customScenarios = customScenarios.filter(function (x) { return x.id !== id })
+      if (scenario === id) scenario = ''
+      renderScenes()
+    }
+    persistCustom()
+    generate()
+    toast('已删除')
+  }
+
+  function closeAddInput(input, btn) {
+    input.classList.remove('open')
+    btn.style.display = ''
+    input.value = ''
+  }
+  function wireAddInput(addBtn, input, kind) {
+    addBtn.addEventListener('click', function () {
+      input.classList.add('open')
+      addBtn.style.display = 'none'
+      input.value = ''
+      setTimeout(function () { input.focus() }, 0)
+    })
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addCustom(kind, input.value); closeAddInput(input, addBtn) }
+      else if (e.key === 'Escape') { e.preventDefault(); closeAddInput(input, addBtn) }
+    })
+    input.addEventListener('blur', function () { closeAddInput(input, addBtn) })
   }
 
   /* ---------------- 事件 ---------------- */
@@ -387,7 +510,15 @@
     identity = dot.getAttribute('data-id') || 'peer'
     renderIdentityDots()
     if (smma.patchConfig) smma.patchConfig({ last: { identity: identity } })
-    toast('已切换身份 · 按 ↵ 生成')
+    generate()
+  })
+  idDots.addEventListener('contextmenu', function (e) {
+    var dot = e.target.closest('.idot')
+    if (!dot) return
+    var id = dot.getAttribute('data-id')
+    if (!isCustomId(id)) return
+    e.preventDefault()
+    deleteCustom('identity', id)
   })
 
   scenes.addEventListener('click', function (e) {
@@ -396,7 +527,15 @@
     scenario = dot.getAttribute('data-id') || ''
     renderScenes()
     if (smma.patchConfig) smma.patchConfig({ last: { scenario: scenario } })
-    run({ scenario: scenario })
+    generate()
+  })
+  scenes.addEventListener('contextmenu', function (e) {
+    var dot = e.target.closest('.sdot')
+    if (!dot) return
+    var id = dot.getAttribute('data-id')
+    if (!isCustomId(id)) return
+    e.preventDefault()
+    deleteCustom('scenario', id)
   })
 
   ctxText.addEventListener('input', function () {
@@ -406,14 +545,14 @@
   ctxText.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      run()
+      generate()
     }
   })
   draftInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); run() }
+    if (e.key === 'Enter') { e.preventDefault(); generate() }
   })
-  document.getElementById('btnRun').addEventListener('click', function () { run() })
-  document.getElementById('btnRun2').addEventListener('click', function () { run() })
+  document.getElementById('btnRun').addEventListener('click', generate)
+  document.getElementById('btnRun2').addEventListener('click', generate)
   document.getElementById('btnReread').addEventListener('click', readFromScreen)
 
   document.addEventListener('paste', function (e) {
@@ -430,10 +569,15 @@
     readFromClipboard()
   })
 
+  // 自定义类别输入
+  wireAddInput(document.getElementById('idAdd'), document.getElementById('idAddInput'), 'identity')
+  wireAddInput(document.getElementById('scAdd'), document.getElementById('scAddInput'), 'scenario')
+
   // 小框头部拖动
   var head = document.getElementById('dragHead')
   head.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('button') || e.target.closest('.idot')) return
+    if (e.target.closest('button') || e.target.closest('.dot') ||
+        e.target.closest('.add-chip') || e.target.closest('input')) return
     drag = { x: e.screenX, y: e.screenY, moved: false }
     try { head.setPointerCapture(e.pointerId) } catch (err) {}
   })
@@ -464,10 +608,16 @@
     renderScenes()
     if (smma.getConfig) {
       smma.getConfig().then(function (cfg) {
-        if (cfg && cfg.last) {
-          identity = cfg.last.identity || identity
-          scenario = cfg.last.scenario || ''
-          draftInput.value = cfg.last.draft || ''
+        if (cfg) {
+          customIdentities = Array.isArray(cfg.customIdentities) ? cfg.customIdentities.slice() : []
+          customScenarios = Array.isArray(cfg.customScenarios) ? cfg.customScenarios.slice() : []
+          if (cfg.last) {
+            var lid = cfg.last.identity
+            identity = (lid && lid.id) || lid || identity
+            var lsc = cfg.last.scenario
+            scenario = (lsc && lsc.id) || lsc || scenario
+            draftInput.value = cfg.last.draft || ''
+          }
           renderIdentityDots()
           renderScenes()
         }

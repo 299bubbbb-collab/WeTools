@@ -498,8 +498,10 @@ function registerIpc() {
     }
     session.messages = messages || []
     if (opts.identity || opts.draft != null) {
+      // 渲染层可能传 {id,name,color} 对象，配置里只存 id
+      var lid = opts.identity && typeof opts.identity === 'object' ? opts.identity.id : opts.identity
       store.patchConfig({ last: {
-        identity: opts.identity || store.getConfig().last.identity,
+        identity: lid || store.getConfig().last.identity,
         draft: opts.draft != null ? opts.draft : store.getConfig().last.draft
       } })
     }

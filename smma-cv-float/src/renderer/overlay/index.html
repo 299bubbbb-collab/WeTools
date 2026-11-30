@@ -30,7 +30,11 @@
     <!-- 小框 -->
     <section id="editor" class="editor" hidden>
       <header class="ed-head" id="dragHead">
-        <div class="dots" id="idDots"></div>
+        <div class="dotrow" id="idRow">
+          <div class="dots" id="idDots"></div>
+          <span class="add-chip" id="idAdd" title="自定义身份">+</span>
+          <input class="add-input" id="idAddInput" placeholder="身份" maxlength="10" autocomplete="off" />
+        </div>
         <span class="ed-grip" aria-hidden="true"></span>
         <button id="btnCollapse" class="icon" title="收起">×</button>
       </header>
@@ -49,7 +53,11 @@
         <button id="btnRun2" class="op run" title="生成">↵</button>
       </div>
 
-      <div id="scenes" class="scenes" title="场景"></div>
+      <div class="dotrow" id="scRow">
+        <div id="scenes" class="scenes" title="场景"></div>
+        <span class="add-chip" id="scAdd" title="自定义类别">+</span>
+        <input class="add-input" id="scAddInput" placeholder="类别" maxlength="10" autocomplete="off" />
+      </div>
       <div id="replies" class="replies"></div>
 
       <footer class="ed-foot">

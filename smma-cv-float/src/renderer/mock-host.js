@@ -14,7 +14,9 @@
     vars: { name: '王医生', industry: '牙科诊所' },
     overlay: { pos: null, opacity: 1, clickThrough: false },
     permissions: { readMode: 'ask', autoPaste: false },
-    last: { identity: 'client', scenario: '', draft: '' }
+    last: { identity: 'client', scenario: '', draft: '' },
+    customIdentities: [],
+    customScenarios: []
   }
 
   var demoText = [
