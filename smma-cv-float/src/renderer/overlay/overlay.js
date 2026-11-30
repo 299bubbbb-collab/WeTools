@@ -46,8 +46,8 @@
     var w = window.innerWidth || 420
     var h = window.innerHeight || 660
     return {
-      x: Math.max(4, Math.min(p.x, w - 48)),
-      y: Math.max(4, Math.min(p.y, h - 48))
+      x: Math.max(4, Math.min(p.x, w - 60)),
+      y: Math.max(4, Math.min(p.y, h - 60))
     }
   }
   function applyPreviewPos() {
@@ -71,7 +71,7 @@
     if (!isPreview) return
     var x = previewPos.x
     var w = window.innerWidth || 420
-    root.classList.toggle('panel-left', x + 56 + 310 > w - 6)
+    root.classList.toggle('panel-left', x + 68 + 310 > w - 6)
   }
   function beginDrag(e, electronOnly) {
     if (e.button !== 0) return
@@ -189,17 +189,15 @@
       : ('粘贴截图 · 双击展开' + (a.context.count ? ' · ' + a.context.count + ' 条' : ''))
   }
 
-  function toneVars(color) {
-    var c = color || '#888780'
-    return '--c:' + c + ';--tint:' + c + '14'
-  }
   function vrowHtml(r, i) {
-    return '<div class="vrow" data-i="' + i + '" style="' + toneVars(r.color) + '">' +
-      '<p>' + esc(r.text) + '</p>' +
-      '<div class="why">' + esc(r.reason || '') + (r.risk ? (' 风险：' + esc(r.risk)) : '') + '</div></div>'
+    return '<div class="vrow" data-i="' + i + '">' +
+      '<span class="vd" style="background:' + (r.color || '#888780') + '"></span>' +
+      '<div><p>' + esc(r.text) + '</p>' +
+      '<div class="why">' + esc(r.reason || '') + (r.risk ? (' 风险：' + esc(r.risk)) : '') + '</div></div></div>'
   }
   function rrowHtml(r, i) {
-    return '<div class="rrow" data-i="' + i + '" style="' + toneVars(r.color) + '">' +
+    return '<div class="rrow" data-i="' + i + '">' +
+      '<span class="rd" style="background:' + (r.color || '#888780') + '"></span>' +
       '<div class="body"><p>' + esc(r.text) + '</p>' +
       '<div class="meta">' +
       (r.reason ? ('<div>' + esc(r.reason) + '</div>') : '') +
@@ -263,7 +261,7 @@
     root.classList.add('ring-mode')
     editor.hidden = true
     setPreviewSize('ring')
-    resize(72, 72)
+    resize(84, 84)
     if (smma.backToRing) smma.backToRing()
   }
   function enterEditor() {
