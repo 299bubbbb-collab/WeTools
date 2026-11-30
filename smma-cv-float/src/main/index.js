@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const {
-  app, BrowserWindow, ipcMain, clipboard, screen, Tray, Menu, nativeImage, dialog
+  app, BrowserWindow, ipcMain, clipboard, screen, Tray, Menu, nativeImage, dialog, shell
 } = require('electron')
 
 const Engine = require('../shared/engine')
@@ -9,6 +9,7 @@ const store = require('./store')
 const { recognize, resolveProvider } = require('./ocr')
 const { selectRegion, captureRegion } = require('./capture')
 const llm = require('./llm')
+const updater = require('./update')
 
 let overlayWin = null
 let controlWin = null
@@ -320,6 +321,21 @@ ipcMain.handle('model:test', async function () {
   try { return await llm.testConnection(store.getConfig().model) } catch (e) { return { ok: false, message: e.message } }
 })
 
+ipcMain.handle('update:check', async function () {
+  try {
+    const result = await updater.checkOnce({ manual: true })
+    if (result.ok && result.hasUpdate) await updater.prompt(result)
+    return result
+  } catch (e) {
+    return { ok: false, manual: true, current: app.getVersion(), error: e.message }
+  }
+})
+ipcMain.handle('update:info', function () { return updater.info() })
+ipcMain.handle('update:open', function (_, url) {
+  if (url) shell.openExternal(String(url)).catch(function () {})
+  return true
+})
+
 ipcMain.handle('clipboard:write', function (_, text) {
   clipboard.writeText(String(text || ''))
   return true
@@ -328,13 +344,25 @@ ipcMain.handle('clipboard:write', function (_, text) {
 ipcMain.handle('overlay:resize', function (_, size) {
   if (!overlayWin || overlayWin.isDestroyed()) return false
   const s = size || {}
-  overlayWin.setBounds({
-    width: Math.round(s.width || 400),
-    height: Math.round(s.height || 150),
-    x: overlayWin.getBounds().x,
-    y: overlayWin.getBounds().y
-  })
+  const width = Math.round(s.width || 400)
+  const height = Math.round(s.height || 150)
+  const bounds = overlayWin.getBounds()
+  const area = screen.getDisplayMatching(bounds).workArea
+  let x = bounds.x
+  let y = bounds.y
+  if (x + width > area.x + area.width) x = area.x + area.width - width
+  if (y + height > area.y + area.height) y = area.y + area.height - height
+  x = Math.max(area.x, x)
+  y = Math.max(area.y, y)
+  overlayWin.setBounds({ x: x, y: y, width: width, height: height })
+  store.patchConfig({ overlay: { pos: { x: x, y: y } } })
   return true
+})
+
+ipcMain.handle('overlay:get-pos', function () {
+  if (!overlayWin || overlayWin.isDestroyed()) return { x: 0, y: 0 }
+  const b = overlayWin.getBounds()
+  return { x: b.x, y: b.y }
 })
 
 ipcMain.handle('overlay:move', function (_, pos) {
@@ -371,6 +399,7 @@ app.whenReady().then(function () {
   createControlWindow()
   createTray()
   pushState()
+  updater.start()
 })
 
 app.on('window-all-closed', function () {

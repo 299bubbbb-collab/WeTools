@@ -35,6 +35,105 @@
   var isPreview = smma.windowType === 'preview' || !window.smma
   if (isPreview) document.body.classList.add('preview')
 
+  /* ---------- 拖动 ---------- */
+  var previewPos = { x: 16, y: 16 }
+  var drag = null
+  var winPos = null
+  var pendingPos = null
+  var dragRaf = 0
+
+  function clampPreview(p) {
+    var w = window.innerWidth || 420
+    var h = window.innerHeight || 660
+    return {
+      x: Math.max(4, Math.min(p.x, w - 48)),
+      y: Math.max(4, Math.min(p.y, h - 48))
+    }
+  }
+  function applyPreviewPos() {
+    previewPos = clampPreview(previewPos)
+    root.style.setProperty('--dx', previewPos.x + 'px')
+    root.style.setProperty('--dy', previewPos.y + 'px')
+  }
+  function loadPreviewPos() {
+    if (!isPreview) return
+    try {
+      var p = JSON.parse(localStorage.getItem('smma.preview.pos') || 'null')
+      if (p && typeof p.x === 'number') previewPos = p
+    } catch (e) {}
+    applyPreviewPos()
+  }
+  function savePreviewPos() {
+    if (!isPreview) return
+    try { localStorage.setItem('smma.preview.pos', JSON.stringify(previewPos)) } catch (e) {}
+  }
+  function updatePanelSide() {
+    if (!isPreview) return
+    var x = previewPos.x
+    var w = window.innerWidth || 420
+    root.classList.toggle('panel-left', x + 56 + 310 > w - 6)
+  }
+  function beginDrag(e, electronOnly) {
+    if (e.button !== 0) return
+    drag = {
+      sx: e.clientX,
+      sy: e.clientY,
+      wx: e.screenX,
+      wy: e.screenY,
+      moved: false,
+      base: isPreview ? { x: previewPos.x, y: previewPos.y } : winPos
+    }
+    if (!isPreview && !winPos && smma.getOverlayPos) {
+      smma.getOverlayPos().then(function (p) {
+        winPos = p
+        if (drag && !drag.base) drag.base = { x: p.x, y: p.y }
+      })
+    }
+  }
+  function onDragMove(e) {
+    if (!drag) return
+    var dx = e.clientX - drag.sx
+    var dy = e.clientY - drag.sy
+    if (!drag.moved) {
+      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+      drag.moved = true
+      suppressClick = true
+      document.body.classList.add('dragging')
+    }
+    if (isPreview) {
+      previewPos = { x: drag.base.x + dx, y: drag.base.y + dy }
+      applyPreviewPos()
+      if (root.classList.contains('expanded')) updatePanelSide()
+    } else if (drag.base) {
+      pendingPos = {
+        x: drag.base.x + (e.screenX - drag.wx),
+        y: drag.base.y + (e.screenY - drag.wy)
+      }
+      if (!dragRaf) {
+        dragRaf = requestAnimationFrame(function () {
+          dragRaf = 0
+          if (pendingPos && smma.moveOverlay) {
+            winPos = pendingPos
+            smma.moveOverlay(pendingPos)
+          }
+        })
+      }
+    }
+    e.preventDefault()
+  }
+  function endDrag() {
+    if (!drag) return
+    var moved = drag.moved
+    drag = null
+    document.body.classList.remove('dragging')
+    if (moved) {
+      if (isPreview) savePreviewPos()
+      else if (pendingPos) { winPos = pendingPos; smma.moveOverlay(pendingPos) }
+      setTimeout(function () { suppressClick = false }, 0)
+    }
+    pendingPos = null
+  }
+
   var PALETTE = ['#378ADD', '#1D9E75', '#BA7517', '#D85A30', '#7F77DD', '#888780']
 
   function esc(s) {
@@ -90,15 +189,17 @@
       : ('粘贴截图 · 双击展开' + (a.context.count ? ' · ' + a.context.count + ' 条' : ''))
   }
 
+  function toneVars(color) {
+    var c = color || '#888780'
+    return '--c:' + c + ';--tint:' + c + '14'
+  }
   function vrowHtml(r, i) {
-    return '<div class="vrow" data-i="' + i + '">' +
-      '<span class="vd" style="background:' + (r.color || '#888780') + '"></span>' +
-      '<div><p>' + esc(r.text) + '</p>' +
-      '<div class="why">' + esc(r.reason || '') + (r.risk ? (' 风险：' + esc(r.risk)) : '') + '</div></div></div>'
+    return '<div class="vrow" data-i="' + i + '" style="' + toneVars(r.color) + '">' +
+      '<p>' + esc(r.text) + '</p>' +
+      '<div class="why">' + esc(r.reason || '') + (r.risk ? (' 风险：' + esc(r.risk)) : '') + '</div></div>'
   }
   function rrowHtml(r, i) {
-    return '<div class="rrow" data-i="' + i + '">' +
-      '<span class="rd" style="background:' + (r.color || '#888780') + '"></span>' +
+    return '<div class="rrow" data-i="' + i + '" style="' + toneVars(r.color) + '">' +
       '<div class="body"><p>' + esc(r.text) + '</p>' +
       '<div class="meta">' +
       (r.reason ? ('<div>' + esc(r.reason) + '</div>') : '') +
@@ -151,6 +252,7 @@
     clearTimeout(collapseTimer)
     root.classList.add('expanded')
     root.classList.remove('ring-mode')
+    updatePanelSide()
     setPreviewSize('hover')
     resize(HOVER.width, HOVER.height)
   }
@@ -188,6 +290,7 @@
     clearTimeout(hoverTimer)
     clearTimeout(collapseTimer)
     collapseTimer = setTimeout(function () {
+      if (drag) return
       if (!root.classList.contains('editor-mode')) collapse()
     }, 260)
   })
@@ -199,9 +302,21 @@
   })
   ring.addEventListener('dblclick', function (e) {
     e.preventDefault()
+    if (suppressClick) return
     suppressClick = false
     enterEditor()
   })
+  ring.addEventListener('pointerdown', function (e) { beginDrag(e) })
+  document.addEventListener('pointermove', onDragMove)
+  document.addEventListener('pointerup', endDrag)
+  document.addEventListener('pointercancel', endDrag)
+
+  var dragHead = document.getElementById('dragHead')
+  if (dragHead) {
+    dragHead.addEventListener('pointerdown', function (e) {
+      if (!isPreview && !e.target.closest('.icon')) beginDrag(e)
+    })
+  }
   document.getElementById('btnCollapse').addEventListener('click', collapse)
 
   panelSummary.addEventListener('click', function () {
@@ -388,4 +503,13 @@
   if (smma.getConfig) smma.getConfig().then(function (c) { config = c; renderDots() })
   if (smma.getState) smma.getState().then(function (s) { applyState(s); collapse() })
   else collapse()
+
+  loadPreviewPos()
+  if (!isPreview && smma.getOverlayPos) {
+    smma.getOverlayPos().then(function (p) { winPos = p }).catch(function () {})
+  }
+  window.addEventListener('resize', function () {
+    if (isPreview) applyPreviewPos()
+    if (root.classList.contains('expanded')) updatePanelSide()
+  })
 })()

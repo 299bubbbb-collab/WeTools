@@ -16,7 +16,8 @@
     permissions: { readMode: 'ask', autoPaste: false },
     last: { identity: 'client', scenario: '', draft: '' },
     customIdentities: [],
-    customScenarios: []
+    customScenarios: [],
+    update: { auto: true, manifestUrl: '', lastCheck: 0, lastRemote: '', lastNotes: '', lastUrl: '' }
   }
 
   var demoText = [
@@ -141,8 +142,29 @@
       })
     },
     copy: copyText,
+    checkUpdate: function () {
+      return new Promise(function (r) {
+        setTimeout(function () {
+          r({
+            ok: true, manual: true, current: '1.0.0', latest: '1.1.0', hasUpdate: true,
+            critical: true, notes: '新增 WeLink 深色模式识别；优化长对话切分。',
+            url: '', at: Date.now()
+          })
+        }, 480)
+      })
+    },
+    updateInfo: function () {
+      return Promise.resolve({
+        current: '1.0.0', auto: true,
+        manifestUrl: (config.update && config.update.manifestUrl) || '',
+        lastCheck: (config.update && config.update.lastCheck) || 0,
+        lastRemote: '1.1.0', lastNotes: '新增 WeLink 深色模式识别'
+      })
+    },
+    openUpdate: function () { return Promise.resolve(true) },
     resizeOverlay: function () { return Promise.resolve(true) },
     moveOverlay: function () { return Promise.resolve(true) },
+    getOverlayPos: function () { return Promise.resolve({ x: 0, y: 0 }) },
     collapseOverlay: function () { return Promise.resolve(true) },
     openEditor: function () { emitMode('editor'); return Promise.resolve(true) },
     backToRing: function () { emitMode('ring'); return Promise.resolve(true) },

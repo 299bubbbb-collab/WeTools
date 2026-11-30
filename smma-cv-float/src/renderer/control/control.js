@@ -24,6 +24,21 @@
     $('apiKey').value = (c.model && c.model.apiKey) || ''
     $('varsName').value = (c.vars && c.vars.name) || ''
     $('varsIndustry').value = (c.vars && c.vars.industry) || ''
+    $('updUrl').value = (c.update && c.update.manifestUrl) || ''
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '还没检查过'
+    var d = new Date(ts)
+    function p(n) { return String(n).padStart(2, '0') }
+    return '上次检查 ' + (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
+  }
+
+  function renderUpdate(info) {
+    if (!info) return
+    $('updCurrent').textContent = 'v' + info.current
+    $('updLast').textContent = fmtTime(info.lastCheck)
+    if (info.lastRemote) $('updLast').textContent += ' · 远端 v' + info.lastRemote
   }
 
   function pushLog(level, message) {
@@ -90,7 +105,31 @@
       .then(function (c) { renderConfig(c); pushLog('info', '已保存个性化设置') })
   })
 
+  $('btnCheckUpdate').addEventListener('click', function () {
+    var btn = $('btnCheckUpdate')
+    var url = $('updUrl').value.trim()
+    $('updResult').textContent = '检查中…'
+    btn.disabled = true
+    smma.patchConfig({ update: { manifestUrl: url } })
+      .then(function () { return smma.checkUpdate() })
+      .then(function (r) {
+        if (!r) return
+        if (!r.ok) { $('updResult').textContent = '失败：' + (r.error || '未知错误'); return }
+        if (r.hasUpdate) {
+          $('updResult').textContent = '发现 v' + r.latest + (r.critical ? '（重要）' : '') + '，已弹窗提示'
+          pushLog('info', '发现新版本 v' + r.latest + '：' + (r.notes || ''))
+        } else {
+          $('updResult').textContent = '已是最新 v' + r.current
+        }
+        if (r.at) $('updLast').textContent = fmtTime(r.at)
+        if (r.latest) $('updLast').textContent += ' · 远端 v' + r.latest
+      })
+      .catch(function (e) { $('updResult').textContent = '失败：' + e.message })
+      .then(function () { btn.disabled = false })
+  })
+
   smma.getConfig().then(renderConfig)
+  if (smma.updateInfo) smma.updateInfo().then(renderUpdate).catch(function () {})
   smma.getAppInfo().then(function (info) {
     $('ver').textContent = 'v' + info.version
     $('ocrProvider').textContent = info.ocr === 'off' ? '不可用（请装 tesseract 或用 Windows）' : info.ocr

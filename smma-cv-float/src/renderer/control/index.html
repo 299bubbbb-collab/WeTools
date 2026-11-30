@@ -49,7 +49,21 @@
       <div class="row"><button id="btnSaveVars" class="primary">保存</button></div>
     </section>
 
-    <section class="card">
+    <section class="card wide">
+      <h3>版本与更新</h3>
+      <p class="hint">每月自动检查一次；重大改进会弹窗提醒。只提示，不静默安装。</p>
+      <div class="row small">
+        <span>当前版本 <b id="updCurrent">—</b></span>
+        <span id="updLast"></span>
+      </div>
+      <label>更新清单地址（JSON）<input id="updUrl" placeholder="https://example.com/update.json" /></label>
+      <div class="row">
+        <button id="btnCheckUpdate" class="primary">检查更新</button>
+        <span id="updResult" class="mono"></span>
+      </div>
+    </section>
+
+    <section class="card wide">
       <h3>日志</h3>
       <div id="logs" class="logs"></div>
     </section>

@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('smma', {
 
   resizeOverlay: (size) => invoke('overlay:resize', size),
   moveOverlay: (pos) => invoke('overlay:move', pos),
+  getOverlayPos: () => invoke('overlay:get-pos'),
   collapseOverlay: () => invoke('overlay:collapse'),
   setClickThrough: (on) => invoke('overlay:click-through', on),
 
@@ -35,6 +36,10 @@ contextBridge.exposeInMainWorld('smma', {
   openOverlay: () => send('overlay:open'),
   hideOverlay: () => send('overlay:hide'),
   quit: () => send('app:quit'),
+
+  checkUpdate: () => invoke('update:check'),
+  updateInfo: () => invoke('update:info'),
+  openUpdate: (url) => invoke('update:open', url),
 
   getKb: () => invoke('kb:get'),
   setKb: (kb) => invoke('kb:set', kb),

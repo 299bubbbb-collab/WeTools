@@ -11,7 +11,8 @@ const DEFAULTS = {
   permissions: { readMode: 'ask', autoPaste: false },
   last: { identity: 'client', scenario: '', draft: '' },
   customIdentities: [],
-  customScenarios: []
+  customScenarios: [],
+  update: { auto: true, manifestUrl: '', lastCheck: 0, lastRemote: '', lastNotes: '', lastUrl: '' }
 }
 
 let cached = null

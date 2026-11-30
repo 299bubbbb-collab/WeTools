@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SMMA 话术顾问 · 验收面板</title>
+<style>
+  :root{
+    --ink:#191917; --ink-2:#43433d; --muted:#74746c; --faint:#a3a39a;
+    --line:#e5e5de; --line-2:#eeeeE8; --paper:#f7f7f3; --card:#ffffff;
+    --green:#1D9E75; --blue:#378ADD; --orange:#BA7517; --coral:#D85A30; --violet:#7F77DD; --grey:#888780;
+    --shadow:0 18px 48px rgba(24,24,20,.10), 0 2px 8px rgba(24,24,20,.04);
+    --shadow-sm:0 6px 18px rgba(24,24,20,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:var(--paper); line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(rgba(24,24,20,.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24,24,20,.022) 1px, transparent 1px);
+    background-size:28px 28px;
+  }
+  a{color:inherit}
+  button{font-family:inherit}
+
+  /* ---------- 顶栏 ---------- */
+  .nav{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; gap:14px;
+    padding:12px 32px;
+    background:rgba(247,247,243,.86); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:9px; font-weight:600; font-size:13.5px; letter-spacing:.2px}
+  .brand .dot{
+    width:18px;height:18px;border-radius:50%;
+    background:radial-gradient(120% 120% at 30% 24%, #52dc93 0%, #1db97f 42%, #0d986b 100%);
+    box-shadow:0 3px 9px rgba(16,154,112,.35), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .tag{
+    font-size:10.5px; color:var(--green); border:1px solid rgba(29,158,117,.28);
+    background:rgba(29,158,117,.07); border-radius:999px; padding:1px 8px; letter-spacing:.3px;
+  }
+  .nav .links{display:flex; gap:18px; margin-left:auto; font-size:12.5px; color:var(--muted)}
+  .nav .links a{text-decoration:none; transition:color .15s}
+  .nav .links a:hover{color:var(--ink)}
+  .nav .open{
+    font-size:12px; color:var(--ink); text-decoration:none;
+    border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px;
+    box-shadow:0 1px 2px rgba(24,24,20,.04); transition:border-color .15s, transform .15s;
+  }
+  .nav .open:hover{border-color:#d3d3cb; transform:translateY(-1px)}
+
+  .wrap{max-width:1120px; margin:0 auto; padding:0 32px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    display:grid; grid-template-columns:1fr 464px; gap:56px; align-items:center;
+    padding:72px 0 64px;
+  }
+  .kicker{
+    display:inline-flex; align-items:center; gap:7px;
+    font-size:11px; color:var(--muted); letter-spacing:1.6px; text-transform:uppercase;
+    margin-bottom:18px;
+  }
+  .kicker::before{content:""; width:18px; height:1px; background:var(--faint)}
+  h1{font-size:42px; line-height:1.18; letter-spacing:-.6px; font-weight:600}
+  h1 em{font-style:normal; color:var(--green)}
+  .lede{margin-top:20px; font-size:14.5px; color:var(--ink-2); max-width:460px}
+  .lede b{font-weight:600; color:var(--ink)}
+  .actions{display:flex; gap:10px; margin-top:28px; flex-wrap:wrap}
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    font-size:13px; border-radius:10px; padding:10px 18px; text-decoration:none;
+    border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer;
+    box-shadow:0 1px 2px rgba(24,24,20,.04); transition:transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:var(--shadow-sm); border-color:#d9d9d1}
+  .btn.primary{
+    background:linear-gradient(180deg,#22ab80,#17916a); color:#fff; border-color:#128a64;
+    box-shadow:0 8px 20px rgba(23,145,106,.28), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .btn.primary:hover{box-shadow:0 12px 26px rgba(23,145,106,.34)}
+  .pills{display:flex; flex-wrap:wrap; gap:7px; margin-top:30px}
+  .pill{
+    font-size:11px; color:var(--muted); background:#fff; border:1px solid var(--line);
+    border-radius:999px; padding:3px 10px;
+  }
+
+  /* 演示舞台 */
+  .stage-col{position:relative}
+  .stage{
+    position:relative; width:100%; height:640px; border-radius:20px; overflow:hidden;
+    background:#f4f5f2; box-shadow:var(--shadow), 0 0 0 1px rgba(24,24,20,.06);
+  }
+  .mock{position:absolute; inset:0; display:flex; font-size:11px; color:#6b6b64}
+  .mock .side{width:118px; background:#f0f1ee; border-right:1px solid #e6e7e2; padding:11px 9px}
+  .mock .side .search{height:21px; border-radius:6px; background:#e5e6e1; margin-bottom:11px}
+  .mock .row{display:flex; gap:7px; align-items:center; padding:6px 4px; border-radius:6px}
+  .mock .row.on{background:#e4e6e0}
+  .mock .av{width:21px;height:21px;border-radius:6px;background:#d3d6ce;flex:none}
+  .mock .lines{flex:1}
+  .mock .l1{height:6px;width:78%;background:#d8dad3;border-radius:3px;margin-bottom:4px}
+  .mock .l2{height:5px;width:55%;background:#e0e2dc;border-radius:3px}
+  .mock .chat{flex:1; display:flex; flex-direction:column; background:#f7f8f5}
+  .mock .chathead{height:36px; border-bottom:1px solid #e8e9e4; display:flex; align-items:center; padding:0 13px; font-size:11px; color:#55554f}
+  .mock .bubbles{flex:1; padding:15px 13px; display:flex; flex-direction:column; gap:9px}
+  .mock .b{max-width:74%; padding:7px 9px; border-radius:8px; background:#eceee8; line-height:1.5; font-size:10.5px; color:#6a6a63}
+  .mock .b.me{align-self:flex-end; background:#d9efe4; color:#38604e}
+  .stage iframe{position:absolute; inset:0; width:100%; height:100%; border:none; background:transparent}
+  .stage-note{
+    display:flex; align-items:center; gap:8px; margin-top:12px;
+    font-size:11.5px; color:var(--muted);
+  }
+  .stage-note .live{
+    width:6px;height:6px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 3px rgba(29,158,117,.14); animation:breathe 2s infinite;
+  }
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* ---------- 通用区块 ---------- */
+  section{padding:56px 0; border-top:1px solid var(--line)}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:26px}
+  .sec-no{font-size:11px; color:var(--faint); letter-spacing:1.5px; font-variant-numeric:tabular-nums}
+  .sec-head h2{font-size:22px; font-weight:600; letter-spacing:-.2px}
+  .sec-head p{margin-left:auto; font-size:12.5px; color:var(--muted); max-width:420px; text-align:right}
+
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;
+    transition:transform .18s, box-shadow .18s, border-color .18s;
+  }
+  .card:hover{transform:translateY(-2px); box-shadow:var(--shadow-sm); border-color:#dcdcd4}
+  .card .ic{
+    width:30px;height:30px;border-radius:9px; display:flex; align-items:center; justify-content:center;
+    background:#f4f5f1; margin-bottom:13px;
+  }
+  .card .ic svg{width:15px;height:15px;stroke:var(--ink-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .card h3{font-size:13.5px; font-weight:600; margin-bottom:6px}
+  .card p{font-size:12px; color:var(--muted); line-height:1.7}
+  .card .kbd{display:inline-block; font-size:10.5px; color:var(--ink-2); background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:0 5px; margin:0 1px}
+
+  /* 边界 */
+  .bound{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .bound .col{border:1px solid var(--line); background:var(--card); border-radius:14px; padding:22px 22px 18px}
+  .bound .col h3{font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:14px}
+  .bound .col h3 span{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px}
+  .bound .yes h3 span{background:rgba(29,158,117,.12); color:var(--green)}
+  .bound .no h3 span{background:rgba(216,90,48,.1); color:var(--coral)}
+  .bound ul{list-style:none; display:flex; flex-direction:column; gap:9px}
+  .bound li{font-size:12.5px; color:var(--ink-2); padding-left:16px; position:relative; line-height:1.65}
+  .bound li::before{content:""; position:absolute; left:2px; top:8px; width:4px; height:4px; border-radius:50%}
+  .bound .yes li::before{background:var(--green)}
+  .bound .no li::before{background:var(--coral)}
+  .bound li b{font-weight:600; color:var(--ink)}
+  .bound .foot{margin-top:16px; padding-top:14px; border-top:1px dashed var(--line); font-size:11.5px; color:var(--faint)}
+
+  /* 适配 */
+  .layouts{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+  .layout{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; text-align:center}
+  .layout .win{
+    height:66px; border-radius:8px; border:1px solid var(--line); overflow:hidden;
+    display:flex; margin-bottom:10px; background:#fafaf7;
+  }
+  .layout .win .ls{width:38%; background:#eceee8; border-right:1px solid #e2e4de}
+  .layout .win .cs{flex:1; background:#f7f8f4}
+  .layout .win.solo .ls{display:none}
+  .layout .win.split .ls{width:50%}
+  .layout strong{font-size:11.5px; display:block}
+  .layout small{font-size:10.5px; color:var(--faint); display:block; margin-top:2px}
+
+  .scale-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+  .chip{font-size:11.5px; color:var(--muted); border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 11px}
+
+  /* 外观规格 */
+  .specs{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px}
+  .spec{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+  .spec .k{font-size:10.5px; color:var(--faint); letter-spacing:.4px}
+  .spec .v{font-size:15px; font-weight:600; margin-top:2px; font-variant-numeric:tabular-nums}
+  .spec .v small{font-size:11px; color:var(--muted); font-weight:400}
+  .swatches{display:flex; gap:8px; margin-top:14px; align-items:center; flex-wrap:wrap}
+  .sw{display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--muted); border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 9px 3px 4px}
+  .sw i{width:12px;height:12px;border-radius:50%;display:block}
+
+  /* 迭代 */
+  .iter{display:grid; grid-template-columns:1.05fr .95fr; gap:20px; align-items:start}
+  .steps{display:flex; flex-direction:column; gap:0}
+  .step{display:grid; grid-template-columns:26px 1fr; gap:12px; padding:12px 0; border-bottom:1px dashed var(--line)}
+  .step:last-child{border-bottom:0}
+  .step .n{
+    width:22px;height:22px;border-radius:50%; background:#fff; border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .step h4{font-size:12.5px; font-weight:600; margin-bottom:2px}
+  .step p{font-size:11.5px; color:var(--muted); line-height:1.65}
+  .update-box{
+    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;
+  }
+  .update-box .row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 0; font-size:12px; color:var(--ink-2)}
+  .update-box .row + .row{border-top:1px solid var(--line-2)}
+  .update-box .row b{font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums}
+  .toggle{
+    position:relative; width:36px; height:20px; border-radius:999px; background:var(--green);
+    border:0; cursor:pointer; transition:background .18s; flex:none;
+  }
+  .toggle::after{
+    content:""; position:absolute; top:2px; left:18px; width:16px; height:16px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:left .18s;
+  }
+  .toggle.off{background:#d8d8d1}
+  .toggle.off::after{left:2px}
+  .notice{
+    margin-top:14px; border:1px solid rgba(186,117,23,.28); background:rgba(186,117,23,.06);
+    border-radius:10px; padding:12px 14px; font-size:11.5px; color:#6b4d17; line-height:1.7;
+    display:none;
+  }
+  .notice.show{display:block; animation:pop .22s ease}
+  .notice.ok{border-color:rgba(29,158,117,.28); background:rgba(29,158,117,.06); color:#1c5c46}
+  .notice b{display:block; font-size:12px; margin-bottom:2px}
+  @keyframes pop{from{opacity:0; transform:translateY(-3px)}to{opacity:1; transform:none}}
+  .disclaimer{margin-top:14px; font-size:11px; color:var(--faint); line-height:1.7}
+
+  /* 验收清单 */
+  .check-head{display:flex; align-items:flex-end; gap:16px; margin-bottom:20px}
+  .progress{flex:1; height:6px; border-radius:99px; background:#e8e8e1; overflow:hidden; margin-bottom:6px}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,#27b487,#17916a); border-radius:99px; transition:width .35s cubic-bezier(.2,.8,.3,1)}
+  .check-meta{font-size:11.5px; color:var(--muted); white-space:nowrap; margin-bottom:1px; font-variant-numeric:tabular-nums}
+  .checklist{display:flex; flex-direction:column; gap:8px}
+  .check{
+    display:flex; align-items:flex-start; gap:12px; background:var(--card); border:1px solid var(--line);
+    border-radius:11px; padding:13px 16px; cursor:pointer; transition:border-color .16s, background .16s, transform .16s;
+  }
+  .check:hover{border-color:#d6d6cd; transform:translateX(2px)}
+  .check input{position:absolute; opacity:0; pointer-events:none}
+  .check .box{
+    width:17px;height:17px;border-radius:5px;border:1.5px solid #d5d5cc; flex:none; margin-top:1px;
+    display:flex; align-items:center; justify-content:center; transition:all .16s; background:#fff;
+  }
+  .check .box svg{width:10px;height:10px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round; opacity:0; transform:scale(.6); transition:all .16s}
+  .check.done{border-color:rgba(29,158,117,.32); background:rgba(29,158,117,.035)}
+  .check.done .box{background:var(--green); border-color:var(--green)}
+  .check.done .box svg{opacity:1; transform:scale(1)}
+  .check .txt{min-width:0}
+  .check .txt strong{display:block; font-size:12.5px; font-weight:500; color:var(--ink-2)}
+  .check.done .txt strong{color:#1c5c46}
+  .check .txt span{display:block; font-size:11px; color:var(--faint); margin-top:2px}
+  .pass{
+    display:none; margin-top:16px; border:1px solid rgba(29,158,117,.3);
+    background:linear-gradient(180deg, rgba(29,158,117,.08), rgba(29,158,117,.03));
+    border-radius:12px; padding:18px 20px;
+  }
+  .pass.show{display:block; animation:pop .25s ease}
+  .pass b{font-size:13px; color:#14503c; display:block}
+  .pass p{font-size:12px; color:#2b6b53; margin-top:3px}
+
+  footer{padding:34px 0 46px; border-top:1px solid var(--line); font-size:11.5px; color:var(--faint); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap}
+  footer a{color:var(--muted); text-decoration:none; border-bottom:1px dotted var(--line)}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr; gap:36px; padding-top:48px}
+    .hero .stage-col{max-width:464px}
+    .grid3{grid-template-columns:1fr 1fr}
+    .layouts{grid-template-columns:1fr 1fr}
+    .specs{grid-template-columns:1fr 1fr}
+    .iter{grid-template-columns:1fr}
+    .nav .links{display:none}
+    .sec-head p{display:none}
+  }
+  @media (max-width:620px){
+    .wrap{padding:0 20px}
+    .nav{padding:11px 20px}
+    h1{font-size:32px}
+    .grid3,.bound,.layouts,.specs{grid-template-columns:1fr}
+    .stage{height:600px}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="brand"><span class="dot"></span>SMMA 悬浮话术顾问</div>
+  <span class="tag">验收预览 · v1.0.0</span>
+  <nav class="links">
+    <a href="#demo">现场演示</a>
+    <a href="#features">功能</a>
+    <a href="#bounds">边界</a>
+    <a href="#fit">适配</a>
+    <a href="#iterate">迭代</a>
+    <a href="#check">验收</a>
+  </nav>
+  <a class="open" href="./float.html" target="_blank" rel="noopener">单独打开浮窗 ↗</a>
+</header>
+
+<main class="wrap">
+
+  <!-- Hero -->
+  <section class="hero" style="border-top:0">
+    <div>
+      <div class="kicker">Floating Copilot for Chat</div>
+      <h1>聊天时它只在旁边，<br /><em>给三版话术，永不替你发送。</em></h1>
+      <p class="lede">
+        粘一张聊天截图，它识别上下文与关系，给出 <b>正常 / 执剑 / 委婉</b> 三版回复。
+        你点一下复制，自己决定发哪句、改不改。离线可跑，数据不出本机。
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="#demo">开始试用 →</a>
+        <a class="btn" href="#check">打开验收清单</a>
+      </div>
+      <div class="pills">
+        <span class="pill">绿色圆环 · 可拖动</span>
+        <span class="pill">离线规则引擎</span>
+        <span class="pill">截图仅在本机</span>
+        <span class="pill">不碰账号凭证</span>
+        <span class="pill">Windows 10 / 11</span>
+      </div>
+    </div>
+
+    <div class="stage-col" id="demo">
+      <div class="stage">
+        <div class="mock" aria-hidden="true">
+          <div class="side">
+            <div class="search"></div>
+            <div class="row on"><span class="av"></span><div class="lines"><div class="l1"></div><div class="l2"></div></div></div>
+            <div class="row"><span class="av"></span><div class="lines"><div class="l1"></div><div class="l2"></div></div></div>
+            <div class="row"><span class="av"></span><div class="lines"><div class="l1"></div><div class="l2"></div></div></div>
+            <div class="row"><span class="av"></span><div class="lines"><div class="l1"></div><div class="l2"></div></div></div>
+            <div class="row"><span class="av"></span><div class="lines"><div class="l1"></div><div class="l2"></div></div></div>
+          </div>
+          <div class="chat">
+            <div class="chathead">牙科诊所 · 张先生</div>
+            <div class="bubbles">
+              <div class="b">你好，看到你在做牙科，现在主要靠什么渠道来客户？</div>
+              <div class="b me">主要靠老客户介绍，广告越来越贵了</div>
+              <div class="b">太贵了，而且我最近也特别忙，没时间弄这些</div>
+              <div class="b">你们这个怎么保证效果？会不会是骗子</div>
+              <div class="b">我再考虑一下吧</div>
+            </div>
+          </div>
+        </div>
+        <iframe src="/src/renderer/overlay/index.html" title="话术顾问浮窗 · 现场演示"></iframe>
+      </div>
+      <div class="stage-note">
+        <span class="live"></span>
+        真实组件，不是截图：按住绿环拖动 → 悬停展开 → 点击任意一版复制（不会发送）。
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能 -->
+  <section id="features">
+    <div class="sec-head">
+      <span class="sec-no">01</span>
+      <h2>它能做什么</h2>
+      <p>每一项都可在上面的浮窗里当场试用。</p>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></div>
+        <h3>布局自适应识别</h3>
+        <p>微信「左列表 + 右聊天」大窗、只截聊天区的窄窗、WeLink 单屏/分屏都能认，自动只保留右侧气泡。</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg></div>
+        <h3>噪音自动剔除</h3>
+        <p>会话列表、置顶、时间戳、已读/未读、顶部标题、搜索框、底部没发出去的草稿，都不会混进对话。</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 12h13M4 18h7"/><path d="M18 14l2 2 3-3"/></svg></div>
+        <h3>固定三版话术</h3>
+        <p>正常（蓝）→ 执剑（橙红，必带代价）→ 委婉（绿）。只学表达，不编事实，缺信息标 <b>[待确认]</b>。</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><circle cx="8" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/></svg></div>
+        <h3>身份 / 场景两行点</h3>
+        <p>上级、平级、下级、家人、朋友、客户；催办、祝贺、求助、致谢、拒绝、正常。点一下即时重算。</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M10 4h4"/></svg></div>
+        <h3>粘贴截图即分析</h3>
+        <p><span class="kbd">Ctrl</span>+<span class="kbd">V</span> 后会依次显示「截图已收到 → 识别中 → 生成三版」，每一步都有状态色点。</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 011-1h9"/></svg></div>
+        <h3>只复制，不发送</h3>
+        <p>点任意一版只写入剪贴板并提示「已复制 · 未发送」。程序不会模拟按键、不会替你点发送。</p>
+      </div>
+    </div>
+
+    <div class="specs">
+      <div class="spec"><div class="k">圆环</div><div class="v">44 <small>px</small></div></div>
+      <div class="spec"><div class="k">悬停面板</div><div class="v">310 <small>px 宽</small></div></div>
+      <div class="spec"><div class="k">编辑小框</div><div class="v">380 × 568</div></div>
+      <div class="spec"><div class="k">响应</div><div class="v">&lt; 16 <small>ms 本地</small></div></div>
+    </div>
+    <div class="swatches">
+      <span class="sw"><i style="background:#378ADD"></i>正常</span>
+      <span class="sw"><i style="background:#D85A30"></i>执剑</span>
+      <span class="sw"><i style="background:#1D9E75"></i>委婉</span>
+      <span class="sw"><i style="background:#BA7517"></i>下级/求助</span>
+      <span class="sw"><i style="background:#7F77DD"></i>朋友/致谢</span>
+      <span class="sw"><i style="background:#888780"></i>客户/正常</span>
+    </div>
+  </section>
+
+  <!-- 边界 -->
+  <section id="bounds">
+    <div class="sec-head">
+      <span class="sec-no">02</span>
+      <h2>能力边界（提前说清）</h2>
+      <p>边界越清楚，用起来越放心。</p>
+    </div>
+    <div class="bound">
+      <div class="col yes">
+        <h3><span>✓</span>可以</h3>
+        <ul>
+          <li>读取你框选的聊天区域，或你主动粘贴的截图</li>
+          <li>按微信 / WeLink 的分屏、单屏、缩放自适应识别</li>
+          <li>判断对方情绪、需求、异议，给出三版不同风格</li>
+          <li>从你的历史修改里学表达习惯（本地知识库）</li>
+          <li>完全离线跑规则引擎；也可选接大模型增强</li>
+          <li>开机常驻托盘，圆环置顶、可拖动、位置记忆</li>
+        </ul>
+        <div class="foot">所有截图与聊天文本只留在本机，用完即删临时文件。</div>
+      </div>
+      <div class="col no">
+        <h3><span>×</span>不可以</h3>
+        <ul>
+          <li><b>不会自动发送</b>，也不会模拟你在聊天框里打字</li>
+          <li>不读取账号、密码、Cookie 或任何登录凭证</li>
+          <li>不编造价格、案例、承诺；缺信息会写 [待确认]</li>
+          <li>不保证 OCR 100% 正确：截图太糊/极端缩放可能认错</li>
+          <li>不是「AI 自己改代码」：自我迭代是检查更新 + 提示升级</li>
+          <li>未做 macOS / Linux 适配，当前只针对 Windows</li>
+        </ul>
+        <div class="foot">识别错了怎么办：编辑框里的摘要可以直接改，改完再生成。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 适配 -->
+  <section id="fit">
+    <div class="sec-head">
+      <span class="sec-no">03</span>
+      <h2>适配你的电脑</h2>
+      <p>窗口拉大拉小、125%/150% 缩放都不会认错。</p>
+    </div>
+    <div class="layouts">
+      <div class="layout">
+        <div class="win"><div class="ls"></div><div class="cs"></div></div>
+        <strong>微信 · 大窗</strong>
+        <small>左侧列表 + 右侧聊天</small>
+      </div>
+      <div class="layout">
+        <div class="win solo"><div class="ls"></div><div class="cs"></div></div>
+        <strong>微信 · 窄窗</strong>
+        <small>只截聊天区</small>
+      </div>
+      <div class="layout">
+        <div class="win split"><div class="ls"></div><div class="cs"></div></div>
+        <strong>WeLink · 分屏</strong>
+        <small>左右各占一半</small>
+      </div>
+      <div class="layout">
+        <div class="win solo"><div class="ls"></div><div class="cs"></div></div>
+        <strong>WeLink · 单屏</strong>
+        <small>只有对话气泡</small>
+      </div>
+    </div>
+    <div class="scale-row">
+      <span class="chip">缩放 100%</span>
+      <span class="chip">缩放 125%</span>
+      <span class="chip">缩放 150%</span>
+      <span class="chip">多显示器</span>
+      <span class="chip">窗口随意拉伸</span>
+      <span class="chip">列表占宽 46% 也能切分</span>
+    </div>
+  </section>
+
+  <!-- 自我迭代 -->
+  <section id="iterate">
+    <div class="sec-head">
+      <span class="sec-no">04</span>
+      <h2>自我迭代怎么实现</h2>
+      <p>每月自动检查一次；重大改进会单独提醒。</p>
+    </div>
+    <div class="iter">
+      <div class="steps">
+        <div class="step">
+          <span class="n">1</span>
+          <div><h4>每月自动检查</h4><p>启动 10 秒后静默检查一次更新清单；距上次超过 30 天再查，不打扰你。</p></div>
+        </div>
+        <div class="step">
+          <span class="n">2</span>
+          <div><h4>有新版本 → 轻提示</h4><p>托盘通知 + 控制台显示版本号与更新说明，你点「去下载」才会打开下载页。</p></div>
+        </div>
+        <div class="step">
+          <span class="n">3</span>
+          <div><h4>重大改进 → 强提醒</h4><p>更新清单里标记 <b>critical</b> 的版本会弹窗说明改了什么、为什么建议升级。</p></div>
+        </div>
+        <div class="step">
+          <span class="n">4</span>
+          <div><h4>安装与回滚</h4><p>下载新安装包覆盖安装，配置和自定义类别保留；不满意可装回旧版安装包。</p></div>
+        </div>
+      </div>
+      <div class="update-box">
+        <div class="row"><span>当前版本</span><b>1.0.0</b></div>
+        <div class="row"><span>上次检查</span><b id="lastCheck">今天 09:12</b></div>
+        <div class="row"><span>每月自动检查</span><button class="toggle" id="autoToggle" aria-label="每月自动检查"></button></div>
+        <button class="btn" id="btnCheck" style="width:100%; justify-content:center; margin-top:14px">模拟检查更新</button>
+        <div class="notice" id="notice"></div>
+        <p class="disclaimer">
+          说明：这是「检查更新 + 提示升级」，不是 AI 自己改代码。更新清单是一个 JSON 文件，
+          你（或我）发布新版本时改一下版本号和下载地址即可。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 验收 -->
+  <section id="check">
+    <div class="sec-head">
+      <span class="sec-no">05</span>
+      <h2>验收清单</h2>
+      <p>逐项点过一遍；全绿就进入打包。</p>
+    </div>
+    <div class="check-head">
+      <div class="progress"><i id="bar"></i></div>
+      <div class="check-meta" id="meta">0 / 7</div>
+    </div>
+    <div class="checklist" id="list">
+      <label class="check"><input type="checkbox" data-k="drag" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>绿环能拖动，松手位置会记住</strong><span>在上面演示区按住圆环拖到任意位置，刷新后仍在原处。</span></span></label>
+      <label class="check"><input type="checkbox" data-k="hover" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>悬停展开，三版顺序和配色正确</strong><span>蓝（正常）→ 橙红（执剑）→ 绿（委婉）。</span></span></label>
+      <label class="check"><input type="checkbox" data-k="copy" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>点任意一版 = 复制，并提示「未发送」</strong><span>不会替你按回车，也不会动聊天窗口。</span></span></label>
+      <label class="check"><input type="checkbox" data-k="editor" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>双击进入编辑，身份/场景切换即时生效</strong><span>点身份或场景圆点，三版立刻重算，不卡顿。</span></span></label>
+      <label class="check"><input type="checkbox" data-k="paste" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>粘贴截图有三阶段反馈</strong><span>收到 → 识别中 → 已生成；失败会变红并说明原因。</span></span></label>
+      <label class="check"><input type="checkbox" data-k="layout" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>微信大窗/窄窗、WeLink 单屏/分屏识别正确</strong><span>以你真实截图跑一遍为准；预览里是演示数据。</span></span></label>
+      <label class="check"><input type="checkbox" data-k="look" /><span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg></span><span class="txt"><strong>外观与交互满意</strong><span>圆环有质感、面板轻、复制手感顺。</span></span></label>
+    </div>
+    <div class="pass" id="pass">
+      <b>验收通过 · 可以打包了</b>
+      <p>下一步我会生成 Windows 安装包（.exe，双击安装），并附上更新清单的发布方法。</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>SMMA 悬浮话术顾问 · 验收面板 · 规则引擎离线运行</span>
+    <span><a href="./float.html">浮窗预览</a> · <a href="/README.md">说明文档</a> · 截图与文本只留在本机</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict'
+  var LS = 'smma.accept.v1'
+
+  /* 自我迭代演示 */
+  var toggle = document.getElementById('autoToggle')
+  var autoOn = true
+  try { autoOn = localStorage.getItem('smma.update.auto') !== '0' } catch (e) {}
+  toggle.classList.toggle('off', !autoOn)
+  toggle.addEventListener('click', function () {
+    autoOn = !autoOn
+    toggle.classList.toggle('off', !autoOn)
+    try { localStorage.setItem('smma.update.auto', autoOn ? '1' : '0') } catch (e) {}
+  })
+
+  var notice = document.getElementById('notice')
+  var checkedOnce = false
+  document.getElementById('btnCheck').addEventListener('click', function () {
+    checkedOnce = !checkedOnce
+    document.getElementById('lastCheck').textContent = '刚刚'
+    if (!checkedOnce) {
+      notice.className = 'notice ok show'
+      notice.innerHTML = '<b>已是最新版本</b>当前 1.0.0，无需更新。'
+      return
+    }
+    notice.className = 'notice show'
+    notice.innerHTML = '<b>发现新版本 1.1.0 · 重要更新</b>' +
+      '新增：WeLink 深色模式识别；优化：长对话切分更准。<br>当前版本 1.0.0 → 建议升级（约 68 MB）。'
+  })
+
+  /* 验收清单 */
+  var saved = {}
+  try { saved = JSON.parse(localStorage.getItem(LS) || '{}') } catch (e) {}
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#list input[type=checkbox]'))
+  var bar = document.getElementById('bar')
+  var meta = document.getElementById('meta')
+  var pass = document.getElementById('pass')
+
+  function refresh() {
+    var done = 0
+    boxes.forEach(function (b) {
+      var label = b.closest('.check')
+      label.classList.toggle('done', b.checked)
+      if (b.checked) done++
+    })
+    bar.style.width = (done / boxes.length * 100) + '%'
+    meta.textContent = done + ' / ' + boxes.length
+    pass.classList.toggle('show', done === boxes.length)
+  }
+
+  boxes.forEach(function (b) {
+    var k = b.getAttribute('data-k')
+    b.checked = !!saved[k]
+    b.addEventListener('change', function () {
+      saved[k] = b.checked
+      try { localStorage.setItem(LS, JSON.stringify(saved)) } catch (e) {}
+      refresh()
+    })
+  })
+  refresh()
+})()
+</script>
+</body>
+</html>
