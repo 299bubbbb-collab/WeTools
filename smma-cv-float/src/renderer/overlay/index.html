@@ -8,43 +8,58 @@
 </head>
 <body>
   <div id="root" class="ring-mode">
-    <div id="ringWrap" title="悬停预览 · 单击展开 · 双击编辑">
-      <div id="ring"></div>
+    <!-- 绿环 -->
+    <div id="ringWrap" class="ring-wrap">
+      <button id="ring" class="ring active" title="话术顾问">
+        <span id="ringCore" class="core"></span>
+      </button>
+
+      <div id="panel" class="panel">
+        <div class="panel-head">
+          <span id="panelDot" class="panel-dot"></span>
+          <span id="panelSummary" role="button" tabindex="0">正等你粘贴聊天截图…</span>
+        </div>
+        <div id="variants" class="variants"></div>
+        <div class="panel-foot">
+          <span id="panelHint">粘贴截图 · 双击展开</span>
+          <span id="panelSource" class="src">规则</span>
+        </div>
+      </div>
     </div>
 
-    <div id="panel">
-      <div id="dragHead">
-        <span id="panelDot"></span>
-        <span id="panelSummary">正等你粘贴聊天截图…</span>
-        <button id="btnCollapse" title="收起">×</button>
+    <!-- 小框 -->
+    <section id="editor" class="editor" hidden>
+      <header class="ed-head" id="dragHead">
+        <div class="dots" id="idDots"></div>
+        <span class="ed-grip" aria-hidden="true"></span>
+        <button id="btnCollapse" class="icon" title="收起">×</button>
+      </header>
+
+      <div class="ctx">
+        <span id="ctxStatus" class="st" title="识别状态"></span>
+        <div id="ctxText" class="ctx-text" contenteditable="true" spellcheck="false"></div>
+        <div class="ctx-ops">
+          <button id="btnReread" class="op" title="重读当前窗口">⟳</button>
+          <button id="btnRun" class="op run" title="生成">↵</button>
+        </div>
       </div>
 
-      <div id="variants"></div>
-      <div id="panelHint"></div>
-    </div>
-
-    <div id="editor">
-      <div class="ed-head">
-        <div id="idDots" class="dots"></div>
-        <button id="btnClose" title="关闭">×</button>
+      <div class="draft-row">
+        <input id="draft" type="text" placeholder="你要表达的意思（可空）" autocomplete="off" />
+        <button id="btnRun2" class="op run" title="生成">↵</button>
       </div>
 
-      <textarea id="ctxText" placeholder="上下文摘要（可直接改）"></textarea>
-      <input id="draft" placeholder="你要表达的意思（可空）" />
-      <div id="scenes" class="dots"></div>
+      <div id="scenes" class="scenes" title="场景"></div>
 
-      <div class="sep"></div>
-      <div id="editorReplies"></div>
+      <div id="replies" class="replies"></div>
 
-      <div class="btns">
-        <button id="btnRun">生成三版</button>
-        <button id="btnReread" class="secondary">重读屏幕</button>
-        <button id="btnPaste" class="secondary">粘贴截图</button>
-      </div>
-      <div id="edHint"></div>
-    </div>
+      <footer class="ed-foot">
+        <span id="edHint">Ctrl+V 粘贴截图 · 点行复制 · 永不自动发送</span>
+        <span id="edSource" class="src">规则</span>
+      </footer>
+    </section>
 
-    <div id="toast"></div>
+    <div id="toast" class="toast"></div>
   </div>
 
   <script src="../../shared/engine.js"></script>
