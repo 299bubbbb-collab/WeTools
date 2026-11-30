@@ -1,30 +1,80 @@
 const path = require('node:path')
 const fs = require('node:fs')
 const {
-  app, BrowserWindow, ipcMain, globalShortcut, screen, clipboard, shell
+  app, BrowserWindow, ipcMain, globalShortcut, screen, clipboard, shell, safeStorage
 } = require('electron')
 
 const { Store } = require('./store')
 const { selectRegion, captureRegion } = require('./capture')
 const { recognize, resolveProvider } = require('./ocr')
 const Engine = require('../shared/engine')
-const { callLlm } = require('./llm')
+const { generate, testConnection } = require('./llm')
 
 const store = new Store(path.join(app.getPath('userData'), 'smma-cv-float'))
+
+const RING_SIZE = 72
+const HOVER_SIZE = { width: 384, height: 288 }
+const EDITOR_SIZE = { width: 380, height: 568 }
+
 let overlayWin = null
 let controlWin = null
-let session = {
+let savePosTimer = null
+let overlaySide = 'right'
+
+const session = {
   running: false,
-  timer: null,
   busy: false,
-  transcript: [],
+  timer: null,
+  messages: [],
+  context: null,
+  replies: [],
   analysis: null,
   prevStage: null,
   error: '',
   provider: 'off',
+  source: 'rule',
   at: 0
 }
-let saveBoundsTimer = null
+
+/* ---------------- 密钥 ---------------- */
+
+function sealKey(plain) {
+  if (!plain) return ''
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      return 'enc:' + safeStorage.encryptString(String(plain)).toString('base64')
+    }
+  } catch (e) {}
+  return 'b64:' + Buffer.from(String(plain), 'utf8').toString('base64')
+}
+
+function openKey(enc) {
+  if (!enc) return ''
+  try {
+    if (String(enc).indexOf('enc:') === 0) {
+      return safeStorage.decryptString(Buffer.from(String(enc).slice(4), 'base64'))
+    }
+    if (String(enc).indexOf('b64:') === 0) {
+      return Buffer.from(String(enc).slice(4), 'base64').toString('utf8')
+    }
+  } catch (e) {}
+  return ''
+}
+
+function publicConfig() {
+  const cfg = JSON.parse(JSON.stringify(store.getConfig()))
+  cfg.model.hasKey = !!cfg.model.apiKeyEnc
+  delete cfg.model.apiKeyEnc
+  cfg.model.apiKey = ''
+  return cfg
+}
+
+function modelConfig() {
+  const cfg = store.getConfig()
+  return Object.assign({}, cfg.model, { apiKey: openKey(cfg.model.apiKeyEnc) })
+}
+
+/* ---------------- 窗口 ---------------- */
 
 function iconPath() {
   const p = path.join(__dirname, '../../build/icon.png')
@@ -38,12 +88,12 @@ function createControlWindow() {
     return controlWin
   }
   controlWin = new BrowserWindow({
-    width: 1000,
-    height: 740,
-    minWidth: 860,
-    minHeight: 620,
+    width: 1020,
+    height: 760,
+    minWidth: 900,
+    minHeight: 640,
     title: 'SMMA 话术顾问 · 控制台',
-    backgroundColor: '#0f1117',
+    backgroundColor: '#fbfbf9',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
@@ -64,31 +114,40 @@ function createControlWindow() {
   return controlWin
 }
 
+function workAreaFor(bounds) {
+  const display = screen.getDisplayMatching(bounds || { x: 0, y: 0, width: 1, height: 1 })
+  return display.workArea
+}
+
+function clampPosition(x, y, width, height) {
+  const area = workAreaFor({ x: x, y: y, width: width, height: height })
+  return {
+    x: Math.max(area.x, Math.min(x, area.x + area.width - width)),
+    y: Math.max(area.y, Math.min(y, area.y + area.height - height))
+  }
+}
+
 function createOverlayWindow(show) {
   if (overlayWin && !overlayWin.isDestroyed()) {
-    if (show) overlayWin.show()
+    if (show) overlayWin.showInactive()
     return overlayWin
   }
   const cfg = store.getConfig()
   const area = screen.getPrimaryDisplay().workArea
-  const saved = cfg.overlay.bounds
-  const bounds = saved || {
-    x: area.x + area.width - 452,
-    y: area.y + 64,
-    width: 424,
-    height: 640
+  const saved = cfg.overlay.pos || {
+    x: area.x + area.width - RING_SIZE - 40,
+    y: area.y + Math.round(area.height * 0.45)
   }
+  const pos = clampPosition(saved.x, saved.y, RING_SIZE, RING_SIZE)
   overlayWin = new BrowserWindow({
-    x: bounds.x,
-    y: bounds.y,
-    width: bounds.width,
-    height: bounds.height,
-    minWidth: 340,
-    minHeight: 460,
+    x: pos.x,
+    y: pos.y,
+    width: RING_SIZE,
+    height: RING_SIZE,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
-    resizable: true,
+    resizable: false,
     maximizable: false,
     fullscreenable: false,
     skipTaskbar: true,
@@ -103,7 +162,7 @@ function createOverlayWindow(show) {
     }
   })
   overlayWin.setAlwaysOnTop(true, 'screen-saver')
-  overlayWin.setOpacity(Number(cfg.overlay.opacity) || 0.94)
+  overlayWin.setOpacity(Number(cfg.overlay.opacity) || 1)
   if (cfg.overlay.clickThrough) overlayWin.setIgnoreMouseEvents(true, { forward: true })
   overlayWin.loadFile(path.join(__dirname, '../renderer/overlay/index.html'))
   overlayWin.once('ready-to-show', function () {
@@ -111,16 +170,39 @@ function createOverlayWindow(show) {
     pushState()
   })
   const persist = function () {
-    clearTimeout(saveBoundsTimer)
-    saveBoundsTimer = setTimeout(function () {
+    clearTimeout(savePosTimer)
+    savePosTimer = setTimeout(function () {
       if (!overlayWin || overlayWin.isDestroyed()) return
-      store.patchConfig({ overlay: { bounds: overlayWin.getBounds() } })
-    }, 400)
+      const b = overlayWin.getBounds()
+      store.patchConfig({ overlay: { pos: { x: b.x, y: b.y } } })
+    }, 500)
   }
   overlayWin.on('moved', persist)
-  overlayWin.on('resized', persist)
   overlayWin.on('closed', function () { overlayWin = null })
   return overlayWin
+}
+
+function setOverlaySize(width, height) {
+  const win = createOverlayWindow(true)
+  const b = win.getBounds()
+  let x = b.x
+  let y = b.y
+  if (width > RING_SIZE) {
+    const area = workAreaFor({ x: b.x, y: b.y, width: width, height: height })
+    const need = width - RING_SIZE
+    const rightSpace = area.x + area.width - (b.x + RING_SIZE)
+    const leftSpace = b.x - area.x
+    if (rightSpace < need && leftSpace >= need) {
+      overlaySide = 'left'
+      x = b.x - need
+    } else {
+      overlaySide = 'right'
+    }
+  }
+  const pos = clampPosition(x, y, width, height)
+  if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:side', overlaySide)
+  win.setBounds({ x: pos.x, y: pos.y, width: width, height: height })
+  return { x: pos.x, y: pos.y, width: width, height: height }
 }
 
 function broadcast(channel, payload) {
@@ -130,74 +212,162 @@ function broadcast(channel, payload) {
 }
 
 function stateSnapshot() {
+  const cfg = store.getConfig()
   return {
     running: session.running,
+    busy: session.busy,
     provider: session.provider,
     error: session.error,
-    transcript: session.transcript.slice(-6),
+    source: session.source,
+    messages: session.messages.slice(-10),
+    context: session.context,
+    replies: session.replies,
     analysis: session.analysis,
-    region: store.getConfig().capture.region,
-    overlay: store.getConfig().overlay,
+    region: cfg.capture.region,
+    overlay: cfg.overlay,
+    last: cfg.last,
     at: session.at
   }
 }
 
-function pushState() {
-  broadcast('state', stateSnapshot())
-}
+function pushState() { broadcast('state', stateSnapshot()) }
 
 function log(level, message, extra) {
-  broadcast('log', {
-    level: level,
-    message: message,
-    extra: extra || null,
-    at: Date.now()
-  })
+  broadcast('log', { level: level, message: message, extra: extra || null, at: Date.now() })
 }
 
-async function buildAnalysis(transcript) {
+/* ---------------- 分析 ---------------- */
+
+function ruleAnalysis(opts) {
   const cfg = store.getConfig()
-  const rule = Engine.recommend({
-    messages: transcript,
+  return Engine.recommend({
+    messages: opts.messages || [],
     kb: store.getKb(),
     vars: cfg.vars,
-    prevStageId: session.prevStage
+    prevStageId: session.prevStage,
+    draft: opts.draft,
+    identity: opts.identity || cfg.last.identity,
+    scenario: opts.scenario || undefined,
+    contextText: opts.contextText
   })
-  rule.source = 'rule'
+}
 
-  if (cfg.llm && cfg.llm.enabled && cfg.llm.apiKey) {
-    const ai = await callLlm({
-      llm: cfg.llm,
-      kb: store.getKb(),
-      messages: transcript,
-      vars: cfg.vars,
-      onError: function (e) { log('warn', 'AI 生成失败，已回退规则话术：' + e.message) }
-    })
-    if (ai && ai.suggestions && ai.suggestions.length) {
-      const seen = {}
-      const merged = []
-      ai.suggestions.concat(rule.suggestions).forEach(function (s) {
-        if (!s || !s.text || seen[s.text]) return
-        seen[s.text] = true
-        merged.push(s)
+async function analyze(opts) {
+  const cfg = store.getConfig()
+  const options = opts || {}
+  const analysis = ruleAnalysis(options)
+  let source = 'rule'
+  let replies = analysis.replies
+  let context = analysis.context
+
+  const model = modelConfig()
+  const wantsModel = options.useModel === true || (options.useModel !== false && options.autoModel === true)
+  if (wantsModel && model.provider === 'openai' && model.apiKey && model.baseUrl) {
+    try {
+      const ai = await generate({
+        model: model,
+        messages: options.messages || session.messages,
+        context: context,
+        draft: options.draft,
+        identityName: analysis.identity.name,
+        scenarioName: analysis.scenario.name
       })
-      let stage = rule.stage
-      if (ai.stage) {
-        const found = (store.getKb().stages || []).find(function (s) { return s.id === ai.stage })
-        if (found) stage = Object.assign({}, rule.stage, { id: found.id, name: found.name, goal: found.goal })
+      if (ai && ai.replies) {
+        const merged = Engine.recommend({
+          messages: options.messages || session.messages,
+          kb: store.getKb(),
+          vars: cfg.vars,
+          prevStageId: session.prevStage,
+          draft: options.draft,
+          identity: options.identity || cfg.last.identity,
+          scenario: options.scenario || undefined,
+          contextText: options.contextText,
+          modelReplies: ai.replies
+        })
+        if (merged.source === 'model') {
+          replies = merged.replies
+          source = 'model'
+          if (ai.summary && ai.summary.core) {
+            context = Object.assign({}, context, {
+              modelSummary: ai.summary,
+              summary: context.overridden ? context.summary : buildModelSummary(context, ai.summary)
+            })
+          }
+        }
       }
-      return {
-        stage: stage,
-        objection: ai.objection ? { id: '', name: ai.objection } : rule.objection,
-        suggestions: merged.slice(0, 3),
-        next: rule.next,
-        source: 'llm',
-        at: Date.now()
-      }
+    } catch (e) {
+      log('warn', '模型生成失败，已回退离线规则：' + e.message)
     }
   }
-  return rule
+
+  const result = Object.assign({}, analysis, {
+    context: context,
+    replies: replies,
+    source: source,
+    at: Date.now()
+  })
+  session.analysis = result
+  session.context = context
+  session.replies = replies
+  session.source = source
+  session.error = ''
+  session.at = Date.now()
+  if (options.messages && options.messages.length) session.prevStage = result.stage && result.stage.id
+  return result
 }
+
+function buildModelSummary(base, summary) {
+  const emo = summary.emotion || base.emotion.name
+  const needs = Array.isArray(summary.needs) && summary.needs.length ? summary.needs.join(' + ') : base.core
+  const core = summary.core || base.core
+  return '情绪偏' + emo + '；核心诉求是「' + needs + '」。' + (core && core !== needs ? ' ' + core : '')
+}
+
+async function buildFromText(text, extra) {
+  const messages = Engine.parseConversation(text)
+  session.messages = messages
+  return analyze(Object.assign({ messages: messages }, extra || {}))
+}
+
+function intersects(a, b) {
+  return !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y)
+}
+
+function regionGlobalRect(region) {
+  const display = screen.getAllDisplays().find(function (d) { return d.id === region.displayId }) || screen.getPrimaryDisplay()
+  return {
+    x: display.bounds.x + region.x,
+    y: display.bounds.y + region.y,
+    width: region.width,
+    height: region.height
+  }
+}
+
+async function captureForOcr(region) {
+  const cfg = store.getConfig()
+  let hidden = false
+  if (overlayWin && !overlayWin.isDestroyed() && overlayWin.isVisible()) {
+    try {
+      if (intersects(overlayWin.getBounds(), regionGlobalRect(region))) {
+        overlayWin.setOpacity(0)
+        hidden = true
+        await new Promise(function (r) { setTimeout(r, 60) })
+      }
+    } catch (e) {}
+  }
+  let file = ''
+  try {
+    file = await captureRegion(region)
+    return await recognize(file, cfg.ocr)
+  } finally {
+    if (file) { try { fs.unlinkSync(file) } catch (e) {} }
+    if (hidden) {
+      try { overlayWin.setOpacity(Number(cfg.overlay.opacity) || 1) } catch (e) {}
+    }
+  }
+}
+
+/* ---------------- 自动识别 ---------------- */
 
 async function tick() {
   if (!session.running || session.busy) return
@@ -205,20 +375,22 @@ async function tick() {
   try {
     const cfg = store.getConfig()
     if (!cfg.capture.region) throw new Error('尚未选择识别区域')
-    const file = await captureRegion(cfg.capture.region)
-    const ocr = await recognize(file, cfg.ocr)
+    const ocr = await captureForOcr(cfg.capture.region)
     session.provider = ocr.provider
-    if (ocr.provider === 'off') throw new Error('OCR 不可用：请在设置里选择识别引擎')
+    if (ocr.provider === 'off') throw new Error('OCR 不可用：请安装 tesseract，或使用 Windows 自带 OCR')
     const lines = Engine.cleanTranscript(ocr.lines, 40)
-    session.transcript = lines
-    const analysis = await buildAnalysis(lines)
-    session.analysis = analysis
-    if (lines.length) session.prevStage = analysis.stage && analysis.stage.id
-    session.error = ''
-    session.at = Date.now()
+    if (!lines.length) throw new Error('区域里没识别到文字，调整框选范围后重试')
+    const messages = Engine.parseConversation(lines)
+    session.messages = messages
+    await analyze({
+      messages: messages,
+      draft: cfg.last.draft,
+      identity: cfg.last.identity,
+      useModel: false
+    })
     pushState()
-    log('info', '识别到 ' + lines.length + ' 行 · 阶段：' + (analysis.stage ? analysis.stage.name : '-') +
-      (analysis.objection ? ' · 异议：' + analysis.objection.name : ''))
+    log('info', '识别 ' + lines.length + ' 行 · ' + session.analysis.scenario.name +
+      ' · 情绪' + session.analysis.context.emotion.name)
   } catch (e) {
     session.error = e.message
     session.at = Date.now()
@@ -231,18 +403,17 @@ async function tick() {
 
 function startSession() {
   const cfg = store.getConfig()
-  if (!cfg.capture.region) throw new Error('请先点击“选择识别区域”框选聊天窗口')
+  if (!cfg.capture.region) throw new Error('请先在控制台框选聊天区域')
   const provider = resolveProvider(cfg.ocr)
-  session.provider = provider
-  if (provider === 'off') throw new Error('OCR 不可用：Windows 自带 OCR 或安装 tesseract 后重试')
+  if (provider === 'off') throw new Error('OCR 不可用：请安装 tesseract 或使用 Windows')
   session.running = true
   session.error = ''
   createOverlayWindow(true)
   clearInterval(session.timer)
-  session.timer = setInterval(tick, Math.max(600, Number(cfg.ocr.intervalMs) || 1500))
+  session.timer = setInterval(tick, Math.max(700, Number(cfg.ocr.intervalMs) || 1500))
   tick()
   pushState()
-  log('info', '已开始实时识别（' + provider + '）')
+  log('info', '自动识别已开启（' + provider + '）')
   return stateSnapshot()
 }
 
@@ -251,35 +422,51 @@ function stopSession() {
   clearInterval(session.timer)
   session.timer = null
   pushState()
-  log('info', '已暂停实时识别')
+  log('info', '自动识别已暂停')
   return stateSnapshot()
 }
 
+/* ---------------- IPC ---------------- */
+
 function registerIpc() {
-  ipcMain.handle('config:get', function () { return store.getConfig() })
+  ipcMain.handle('config:get', function () { return publicConfig() })
   ipcMain.handle('state:get', function () { return stateSnapshot() })
   ipcMain.handle('app:info', function () {
-    return { version: app.getVersion(), dataPath: path.join(app.getPath('userData'), 'smma-cv-float') }
+    return {
+      version: app.getVersion(),
+      platform: process.platform,
+      dataPath: path.join(app.getPath('userData'), 'smma-cv-float'),
+      ocr: resolveProvider(store.getConfig().ocr),
+      safeStorage: (function () { try { return safeStorage.isEncryptionAvailable() } catch (e) { return false } })()
+    }
   })
+
   ipcMain.handle('config:patch', function (_e, patch) {
-    const cfg = store.patchConfig(patch)
+    const next = JSON.parse(JSON.stringify(patch || {}))
+    if (next.model && Object.prototype.hasOwnProperty.call(next.model, 'apiKey')) {
+      const plain = String(next.model.apiKey || '')
+      next.model.apiKeyEnc = plain ? sealKey(plain) : ''
+      delete next.model.apiKey
+    }
+    const cfg = store.patchConfig(next)
     if (overlayWin && !overlayWin.isDestroyed()) {
-      if (patch.overlay && patch.overlay.opacity != null) overlayWin.setOpacity(Number(patch.overlay.opacity) || 0.94)
-      if (patch.overlay && patch.overlay.clickThrough != null) {
-        overlayWin.setIgnoreMouseEvents(!!patch.overlay.clickThrough, { forward: true })
+      if (next.overlay && next.overlay.opacity != null) overlayWin.setOpacity(Number(next.overlay.opacity) || 1)
+      if (next.overlay && next.overlay.clickThrough != null) {
+        overlayWin.setIgnoreMouseEvents(!!next.overlay.clickThrough, { forward: true })
       }
     }
-    if (patch.ocr && patch.ocr.intervalMs && session.running) {
+    if (next.ocr && next.ocr.intervalMs && session.running) {
       clearInterval(session.timer)
-      session.timer = setInterval(tick, Math.max(600, Number(patch.ocr.intervalMs) || 1500))
+      session.timer = setInterval(tick, Math.max(700, Number(next.ocr.intervalMs) || 1500))
     }
     pushState()
-    return cfg
+    return publicConfig()
   })
+
   ipcMain.handle('kb:get', function () { return store.getKb() })
   ipcMain.handle('kb:set', function (_e, kb) {
     const saved = store.setKb(kb)
-    log('info', '知识库已保存：' + (saved.stages || []).length + ' 个阶段 / ' + (saved.objections || []).length + ' 类异议')
+    log('info', '知识库已保存')
     return saved
   })
   ipcMain.handle('kb:reset', function () {
@@ -287,6 +474,7 @@ function registerIpc() {
     log('info', '知识库已恢复默认')
     return kb
   })
+
   ipcMain.handle('region:select', async function () {
     if (session.running) stopSession()
     const rect = await selectRegion(controlWin)
@@ -297,24 +485,115 @@ function registerIpc() {
     }
     return rect
   })
+
   ipcMain.handle('session:start', function () { return startSession() })
   ipcMain.handle('session:stop', function () { return stopSession() })
-  ipcMain.handle('session:analyze', async function (_e, text) {
-    const cfg = store.getConfig()
-    const lines = Engine.cleanTranscript(String(text || '').split(/\r?\n|。/), 40)
-    session.transcript = lines
-    const analysis = await buildAnalysis(lines)
-    session.analysis = analysis
-    if (lines.length) session.prevStage = analysis.stage && analysis.stage.id
-    session.error = ''
-    session.at = Date.now()
+
+  ipcMain.handle('session:analyze', async function (_e, payload) {
+    const opts = typeof payload === 'string' ? { text: payload } : (payload || {})
+    let messages = opts.messages
+    if (!messages) {
+      if (opts.text != null) messages = Engine.parseConversation(opts.text)
+      else messages = session.messages
+    }
+    session.messages = messages || []
+    if (opts.identity || opts.draft != null) {
+      store.patchConfig({ last: {
+        identity: opts.identity || store.getConfig().last.identity,
+        draft: opts.draft != null ? opts.draft : store.getConfig().last.draft
+      } })
+    }
+    const result = await analyze({
+      messages: session.messages,
+      contextText: opts.contextText,
+      draft: opts.draft,
+      identity: opts.identity,
+      scenario: opts.scenario,
+      useModel: opts.useModel
+    })
     pushState()
-    return analysis
+    return result
   })
+
+  // 粘贴截图 → OCR
+  ipcMain.handle('ocr:clipboard', async function () {
+    const cfg = store.getConfig()
+    const image = clipboard.readImage()
+    if (!image || image.isEmpty()) throw new Error('剪贴板里没有图片')
+    const dir = path.join(app.getPath('temp'), 'smma-cv-float')
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, 'paste-' + Date.now() + '.png')
+    fs.writeFileSync(file, image.toPNG())
+    const provider = resolveProvider(cfg.ocr)
+    if (provider === 'off') throw new Error('OCR 不可用：请安装 tesseract 或使用 Windows')
+    try {
+      const ocr = await recognize(file, cfg.ocr)
+      const lines = Engine.cleanTranscript(ocr.lines, 40)
+      return { provider: ocr.provider, lines: lines, text: lines.join('\n') }
+    } finally {
+      try { fs.unlinkSync(file) } catch (e) {}
+    }
+  })
+
+  // 重读当前框选区域
+  ipcMain.handle('capture:once', async function () {
+    const cfg = store.getConfig()
+    if (!cfg.capture.region) throw new Error('还没框选识别区域')
+    const provider = resolveProvider(cfg.ocr)
+    if (provider === 'off') throw new Error('OCR 不可用：请安装 tesseract 或使用 Windows')
+    const ocr = await captureForOcr(cfg.capture.region)
+    const lines = Engine.cleanTranscript(ocr.lines, 40)
+    return { provider: ocr.provider, lines: lines, text: lines.join('\n') }
+  })
+
+  ipcMain.handle('model:test', async function () {
+    const model = modelConfig()
+    try {
+      const r = await testConnection(model)
+      return r
+    } catch (e) {
+      return { ok: false, message: e.message }
+    }
+  })
+
   ipcMain.handle('clipboard:write', function (_e, text) {
     clipboard.writeText(String(text || ''))
     return true
   })
+
+  ipcMain.handle('overlay:resize', function (_e, size) {
+    const w = Math.max(56, Math.round((size && size.width) || RING_SIZE))
+    const h = Math.max(56, Math.round((size && size.height) || RING_SIZE))
+    return setOverlaySize(w, h)
+  })
+  ipcMain.handle('overlay:move', function (_e, delta) {
+    const win = createOverlayWindow(true)
+    const b = win.getBounds()
+    const dx = Math.round((delta && delta.dx) || 0)
+    const dy = Math.round((delta && delta.dy) || 0)
+    const pos = clampPosition(b.x + dx, b.y + dy, b.width, b.height)
+    win.setPosition(pos.x, pos.y)
+    return pos
+  })
+  ipcMain.handle('overlay:collapse', function () {
+    const win = createOverlayWindow(true)
+    const b = win.getBounds()
+    const x = overlaySide === 'left' ? b.x + (b.width - RING_SIZE) : b.x
+    win.setBounds({ x: x, y: b.y, width: RING_SIZE, height: RING_SIZE })
+    overlaySide = 'right'
+    if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:side', 'right')
+    return true
+  })
+  ipcMain.handle('overlay:editor', function () {
+    setOverlaySize(EDITOR_SIZE.width, EDITOR_SIZE.height)
+    if (overlayWin) overlayWin.webContents.send('overlay:mode', 'editor')
+    return true
+  })
+  ipcMain.handle('overlay:ring', function () {
+    if (overlayWin) overlayWin.webContents.send('overlay:mode', 'ring')
+    return true
+  })
+
   ipcMain.handle('overlay:clickThrough', function (_e, v) {
     const cfg = store.getConfig()
     const next = v == null ? !cfg.overlay.clickThrough : !!v
@@ -323,6 +602,7 @@ function registerIpc() {
     pushState()
     return next
   })
+
   ipcMain.handle('window:openControl', function () { createControlWindow(); return true })
   ipcMain.handle('window:openOverlay', function () { createOverlayWindow(true); return true })
   ipcMain.handle('window:hideOverlay', function () {
@@ -334,11 +614,16 @@ function registerIpc() {
 
 function registerShortcuts() {
   const map = [
-    ['CommandOrControl+Alt+S', function () { session.running ? stopSession() : startSession() }],
-    ['CommandOrControl+Alt+H', function () {
+    ['CommandOrControl+Alt+Space', function () {
       const w = createOverlayWindow(true)
       if (w.isVisible()) w.hide()
       else w.showInactive()
+    }],
+    ['CommandOrControl+Alt+S', function () { session.running ? stopSession() : startSession() }],
+    ['CommandOrControl+Alt+H', function () {
+      createOverlayWindow(true)
+      setOverlaySize(EDITOR_SIZE.width, EDITOR_SIZE.height)
+      if (overlayWin) overlayWin.webContents.send('overlay:mode', 'editor')
     }],
     ['CommandOrControl+Alt+T', function () {
       const cfg = store.getConfig()
@@ -365,12 +650,65 @@ if (!gotLock) {
     registerShortcuts()
     app.on('activate', function () { if (!controlWin) createControlWindow() })
     if (process.env.SMMA_SMOKE === '1') {
-      setTimeout(function () {
-        console.log('[smoke] windows=' + BrowserWindow.getAllWindows().length +
-          ' stages=' + (store.getKb().stages || []).length +
-          ' userData=' + app.getPath('userData'))
+      setTimeout(async function () {
+        try {
+          const w = createOverlayWindow(true)
+          await new Promise(function (resolve) {
+            if (!w.webContents.isLoading()) resolve()
+            else w.webContents.once('did-finish-load', resolve)
+          })
+          await new Promise(function (r) { setTimeout(r, 700) })
+          const ringShot = await w.capturePage()
+          fs.writeFileSync('/tmp/smma-overlay-ring.png', ringShot.toPNG())
+
+          const info = await w.webContents.executeJavaScript(
+            "({ ring: !!document.querySelector('#ring'), dots: document.querySelectorAll('.idot').length," +
+            " scenes: document.querySelectorAll('.sdot').length, api: !!window.smma," +
+            " editorHidden: document.querySelector('#editor').hidden })"
+          )
+
+          setOverlaySize(EDITOR_SIZE.width, EDITOR_SIZE.height)
+          w.webContents.send('overlay:mode', 'editor')
+          await new Promise(function (r) { setTimeout(r, 800) })
+          const edShot = await w.capturePage()
+          fs.writeFileSync('/tmp/smma-overlay-editor.png', edShot.toPNG())
+          const info2 = await w.webContents.executeJavaScript(
+            "({ editorHidden: document.querySelector('#editor').hidden, replies: document.querySelectorAll('.rrow').length })"
+          )
+
+          const analyzed = await w.webContents.executeJavaScript(
+            "window.smma.analyze({ text: '对方：你们这个怎么收费？\\n我：基础套餐 3000 一个月\\n对方：太贵了，而且我最近特别忙\\n对方：我再考虑一下吧', identity: 'client', draft: '推进到十分钟沟通' }).then(function (r) { return { source: r.source, tones: r.replies.map(function (x) { return x.tone }), first: r.replies[0].text } })"
+          )
+          await new Promise(function (r) { setTimeout(r, 500) })
+          const edShot2 = await w.capturePage()
+          fs.writeFileSync('/tmp/smma-overlay-filled.png', edShot2.toPNG())
+
+          await w.webContents.executeJavaScript("window.smma.copy('smoke-copy-test')")
+          await new Promise(function (r) { setTimeout(r, 150) })
+          const copied = clipboard.readText()
+
+          if (controlWin) {
+            await new Promise(function (resolve) {
+              if (!controlWin.webContents.isLoading()) resolve()
+              else controlWin.webContents.once('did-finish-load', resolve)
+            })
+            await new Promise(function (r) { setTimeout(r, 500) })
+            const cShot = await controlWin.capturePage()
+            fs.writeFileSync('/tmp/smma-control.png', cShot.toPNG())
+          }
+
+          console.log('[smoke] windows=' + BrowserWindow.getAllWindows().length +
+            ' engine=' + (Engine.TONES || []).length + ' tones' +
+            ' dots=' + info.dots + ' scenes=' + info.scenes + ' api=' + info.api +
+            ' ring=' + info.ring + ' editorHidden=' + info.editorHidden +
+            ' editorOpen=' + !info2.editorHidden + ' replies=' + info2.replies +
+            ' analyzed=' + JSON.stringify(analyzed) + ' copied=' + copied +
+            ' userData=' + app.getPath('userData'))
+        } catch (e) {
+          console.log('[smoke] ERROR ' + e.message)
+        }
         app.quit()
-      }, 2500)
+      }, 1200)
     }
   })
   app.on('will-quit', function () { globalShortcut.unregisterAll() })

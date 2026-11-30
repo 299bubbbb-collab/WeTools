@@ -1,60 +1,67 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>话术顾问</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235b8cff'/%3E%3Cstop offset='1' stop-color='%2335d39a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./overlay.css" />
-  </head>
-  <body>
-    <div class="hud" id="hud">
-      <header class="bar">
-        <div class="brand">
-          <span class="spark" aria-hidden="true"></span>
-          <span class="name">话术顾问</span>
-          <span class="badge">SMMA</span>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>话术顾问</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%231D9E75' stroke-width='2.5'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./overlay.css" />
+</head>
+<body>
+  <div id="root" class="ring-mode">
+    <!-- 绿环 -->
+    <div id="ringWrap" class="ring-wrap">
+      <button id="ring" class="ring" title="话术顾问">
+        <span id="ringCore" class="core"></span>
+      </button>
+      <div id="panel" class="panel">
+        <div class="panel-head">
+          <span id="panelDot" class="panel-dot"></span>
+          <span id="panelSummary">等待上下文</span>
         </div>
-        <div class="actions">
-          <button class="icon-btn" id="btn-ghost" title="鼠标穿透：让点击落到下方窗口">穿透</button>
-          <button class="icon-btn" id="btn-control" title="打开控制台">设置</button>
-          <button class="icon-btn close" id="btn-close" title="隐藏悬浮窗">×</button>
+        <div id="variants" class="variants"></div>
+        <div class="panel-foot">
+          <span id="panelHint">粘贴截图 · 双击展开</span>
+          <span id="panelSource"></span>
         </div>
-      </header>
-
-      <section class="stage">
-        <div class="stage-row">
-          <span class="pill" id="stage-name">开场破冰</span>
-          <span class="conf" id="conf">等待识别</span>
-        </div>
-        <p class="goal" id="goal">读屏识别对方最新一句话，判断销售阶段并给出可发送的话术。</p>
-        <div class="progress" id="progress"></div>
-      </section>
-
-      <div class="objection" id="objection" hidden>
-        <span class="obj-dot"></span>识别到异议：<b id="obj-name"></b>
       </div>
-
-      <section class="feed">
-        <div class="feed-title"><span>对方最新</span><span class="src" id="src"></span></div>
-        <div class="transcript" id="transcript">等待识别…</div>
-      </section>
-
-      <section class="recs" id="recs">
-        <div class="empty">
-          <div class="empty-ring"></div>
-          <p>启动后，这里会出现 3 条可直接发送的话术</p>
-        </div>
-      </section>
-
-      <footer class="foot">
-        <span class="status" id="status"><i></i>待机</span>
-        <span class="keys">Ctrl+Alt+S 启停 · Ctrl+Alt+H 显隐 · Ctrl+Alt+T 穿透</span>
-      </footer>
     </div>
 
-    <script src="../../shared/engine.js"></script>
-    <script src="../mock-host.js"></script>
-    <script src="./overlay.js"></script>
-  </body>
+    <!-- 小框 -->
+    <section id="editor" class="editor" hidden>
+      <header class="ed-head" id="dragHead">
+        <div class="dots" id="idDots"></div>
+        <span class="ed-grip" aria-hidden="true"></span>
+        <button id="btnCollapse" class="icon" title="收起">×</button>
+      </header>
+
+      <div class="ctx">
+        <span id="ctxStatus" class="st" title="识别状态"></span>
+        <div id="ctxText" class="ctx-text" contenteditable="true" spellcheck="false"></div>
+        <div class="ctx-ops">
+          <button id="btnReread" class="op" title="重读当前窗口">⟳</button>
+          <button id="btnRun" class="op run" title="生成">↵</button>
+        </div>
+      </div>
+
+      <div class="draft-row">
+        <input id="draft" type="text" placeholder="你要表达的意思（可空）" autocomplete="off" />
+        <button id="btnRun2" class="op run" title="生成">↵</button>
+      </div>
+
+      <div id="scenes" class="scenes" title="场景"></div>
+      <div id="replies" class="replies"></div>
+
+      <footer class="ed-foot">
+        <span id="edHint">Ctrl+V 粘贴截图 · 点行复制 · 永不自动发送</span>
+        <span id="edSource" class="src"></span>
+      </footer>
+    </section>
+
+    <div id="toast" class="toast"></div>
+  </div>
+  <script src="../../shared/engine.js"></script>
+  <script src="../mock-host.js"></script>
+  <script src="./overlay.js"></script>
+</body>
 </html>

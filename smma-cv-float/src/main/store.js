@@ -10,20 +10,31 @@ const DEFAULT_CONFIG = {
   capture: {
     region: null // {x,y,width,height} 物理像素
   },
-  llm: {
-    enabled: false,
-    baseUrl: 'https://api.openai.com/v1',
-    apiKey: '',
-    model: 'gpt-4o-mini'
+  model: {
+    provider: 'rule', // rule | openai
+    baseUrl: '',
+    model: '',
+    apiKeyEnc: '',
+    temperature: 0.6,
+    timeoutMs: 20000
   },
   vars: {
-    name: '你',
-    industry: '你这个行业'
+    name: '',
+    industry: ''
   },
   overlay: {
-    bounds: null,
-    opacity: 0.94,
+    pos: null,
+    opacity: 1,
     clickThrough: false
+  },
+  permissions: {
+    readMode: 'ask', // ask | auto
+    autoPaste: false
+  },
+  last: {
+    identity: 'peer',
+    scenario: '',
+    draft: ''
   }
 }
 

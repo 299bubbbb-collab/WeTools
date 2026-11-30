@@ -1,33 +1,26 @@
-# SMMA 悬浮话术顾问（smma-cv-float）
+# SMMA 悬浮话术顾问 · v0.2
 
-一个始终悬浮在聊天窗口上方的销售副驾：**读屏 → 识别对话 → 判断销售阶段与异议 → 给出 3 条可直接复制发送的话术**。
+一个始终悬浮在聊天窗口上方的沟通副驾。它读懂上下文，给三版可直接用的回复；你点一下复制，自己改完再发送。
 
-默认纯本地运行（截图 + 系统 OCR + 内置话术库），只有你主动开启 AI 时才联网。
-
-![悬浮窗](docs/overlay-preview.png)
+**极简是界面，严密是后台。** 默认纯规则离线运行，联网模型是可选项。
 
 ---
 
-## 它解决什么
+## 三个动作
 
-DM 销售（Instagram / WhatsApp / 微信 / 企微）里最耗神的不是打字，而是**在对方那句话之后，立刻说对下一句**。
-这个工具把「下一句该说什么」放到屏幕右上角：你看一眼、点复制、粘贴发送。
-
-设计上刻意避开上一版容易失败的地方：
-
-| 常见失败点 | 这一版的做法 |
+| 动作 | 结果 |
 | --- | --- |
-| 依赖 OpenCV / PaddleOCR 等重型 CV 环境，装不上就跑不起来 | Windows 直接用系统自带 OCR（PowerShell 调用 WinRT），零安装；Linux/macOS 用 tesseract 兜底 |
-| 大模型链路不稳定，一断就没有输出 | 规则引擎 + 本地话术库永远可用；AI 只是增强，失败自动回退 |
-| 每次都要手动复制对话 | 框选区域后自动定时读屏，悬浮窗自动刷新 |
-| 悬浮窗挡操作 | 一键鼠标穿透（`Ctrl+Alt+T`），点击直接落到下方窗口 |
-| 话术是写死的，改不了 | 知识库是可编辑 JSON，支持导入自己的话术体系 |
+| 鼠标放到绿环上 | 竖排展开三版：蓝=正常，橙红=执剑（必带代价），绿=委婉 |
+| 单击圆环 / 单击某一版 | 延迟 250ms 复制；双击则取消复制 |
+| 双击圆环 | 展开小框：身份色点、可编辑的上下文摘要、草稿、场景点、三版回复 |
+
+它**永远不会自动发送**。只把文字放进剪贴板，发送由你完成。
 
 ---
 
 ## 快速开始
 
-环境：Node.js 20+，Windows 10/11（推荐）或 macOS / Linux。
+环境：Node.js 20+。Windows 10/11 优先。
 
 ```bash
 cd smma-cv-float
@@ -35,132 +28,105 @@ npm install
 npm start
 ```
 
-首次启动会打开**控制台**。悬浮窗默认隐藏，点「开始实时识别」或按 `Ctrl+Alt+S` 出现。
+首次启动打开控制台。浮窗默认隐藏；点「显示浮窗」或按 `Ctrl+Alt+Space`。
 
-### 三步使用
+### 三种用法
 
-1. 控制台点 **选择识别区域**，拖动框住聊天窗口的对话内容区（不要框到输入框）。
-2. 点 **开始实时识别**（或 `Ctrl+Alt+S`）。默认每 1.5 秒读一次屏。
-3. 悬浮窗出现 3 条话术 → 点 **复制** → 粘贴发送。识别到异议时会优先给拆招话术。
+1. **粘贴截图（推荐起步）**：双击绿环展开小框，截图后在框内按 `Ctrl+V`。自动 OCR → 上下文摘要 → 三版。
+2. **自动读屏**：控制台「框选聊天区域」→「开始自动识别」。按间隔截取该区域并 OCR，适合 WeLink / 微信固定窗口。
+3. **纯手动**：不框选也能用。在小框里改摘要、写意图，点 `↵` 生成。
 
 ### 快捷键
 
-| 快捷键 | 作用 |
-| --- | --- |
-| `Ctrl+Alt+S` | 开始 / 暂停实时识别 |
-| `Ctrl+Alt+H` | 显示 / 隐藏悬浮窗 |
-| `Ctrl+Alt+T` | 鼠标穿透开关 |
+- `Ctrl+Alt+Space` 显示 / 隐藏浮窗
+- `Ctrl+Alt+S` 启停自动识别
+- `Ctrl+Alt+H` 直接展开小框
+- `Ctrl+Alt+T` 鼠标穿透（让点击落到下方窗口）
 
 ---
 
-## 想先看界面？
+## 识别能力
 
-不用装 Electron，直接起预览服务：
+| 平台 | OCR |
+| --- | --- |
+| Windows | 系统自带 Windows.Media.Ocr（PowerShell WinRT，零安装） |
+| macOS / Linux | Tesseract CLI（`brew install tesseract tesseract-lang` / `apt install tesseract-ocr tesseract-ocr-chi-sim`） |
 
-```bash
-npm run preview
-# 打开 http://localhost:4173/
+自动识别是**区域截图 + OCR**，不依赖任何聊天软件的私有接口：
+- WeLink / 微信都能用；
+- 只读你框选的那一小块，不做全屏常驻录屏；
+- 截图只写入系统临时目录，识别后立即删除；
+- 浮窗若与框选区域重叠，会在抓屏那一瞬自动透明，避免把绿环读进上下文。建议把绿环放在区域外侧。
+
+> 局限：OCR 读不出表情包语义、也可能漏掉小字。读不到时，摘要块可手动改，程序不会猜。
+
+---
+
+## 接模型（可选）
+
+默认「纯规则」：零配置、零成本、离线可用。想要更强的判断，可在设置里接任意 **OpenAI 兼容** 接口：
+
+- DeepSeek：`https://api.deepseek.com/v1` + `deepseek-chat`
+- 硅基流动：`https://api.siliconflow.cn/v1`
+- Moonshot / 火山方舟 / 自建网关：填对应 `baseUrl` 与模型名即可
+- 本地 Ollama：`http://127.0.0.1:11434/v1`（数据完全不出机）
+
+密钥用 Electron `safeStorage`（系统密钥环）加密保存；设置面板里不会回显明文，日志里不出现。换模型不改提示词、不放宽红线。
+
+**没有内置任何厂商密钥**，也不会把数据发往你没配置的地址。DeepTutor 不参与运行时；它的「统一适配层」思路被保留在这里。
+
+---
+
+## 结构
+
+```
+src/
+  shared/engine.js          纯函数引擎：解析、上下文摘要、情绪/诉求、三版生成、模型输出校验
+  main/
+    index.js                窗口、IPC、自动识别循环、密钥、快捷键
+    llm.js                  OpenAI 兼容适配层 + 连通测试
+    capture.js              区域框选与截图裁切
+    ocr.js                  Windows OCR / Tesseract
+    store.js                本地配置
+  preload/index.js          contextBridge API
+  renderer/
+    overlay/                绿环 + 小框（锁定 UI）
+    control/                运行 / 样本分析 / 设置 / 关于
+    mock-host.js            浏览器预览假宿主
+preview/
+  float.html                浮窗交互演示（iframe + 假聊天窗口）
+  options.html              方案决策台（路线复盘与评分器）
 ```
 
-预览页用模拟数据驱动**同一套 UI 代码**，悬浮窗会自动演示「回应 → 异议 → 推进」的完整流程；
-也可以直接打开 `/src/renderer/control/index.html` 看控制台。
+---
+
+## 验证
+
+```bash
+npm test          # 引擎单测（10 项）
+npm run preview   # 浏览器预览：http://localhost:4173/preview/float.html
+```
+
+引擎的关键行为都有测试覆盖：角色解析、情绪/诉求、三版顺序、执剑代价、职场场景、模型输出合法/缺项/违规回退。
 
 ---
 
-## 换成你自己的话术
+## 红线
 
-控制台 → **话术知识库**，改两处：
-
-1. **话术变量**：`行业 / 场景`、`对方称呼`，会替换话术里的 `{industry}`、`{name}`。
-2. **知识库 JSON**：
-   - `stages[]`：每个销售阶段的 `keywords`（用来识别阶段）和 `scripts[]`（话术）。
-   - `objections[]`：异议的 `triggers`（触发词）和 `responses[]`（应对）。
-   - `global.clarify / cta`：澄清提问与推动下一步的通用话术。
-
-改完点 **保存知识库** 立即生效。也可以直接编辑应用数据目录下的 `kb.json`
-（Windows：`%APPDATA%/SMMA 悬浮话术顾问/smma-cv-float/kb.json`，
-macOS：`~/Library/Application Support/SMMA 悬浮话术顾问/smma-cv-float/kb.json`，控制台「关于」里可直接看到完整路径），
-或把默认库 [`src/main/kb.default.json`](src/main/kb.default.json) 整个换成你的。
-
-> 话术质量决定效果上限。建议每个阶段 3–5 条、异议按「价格 / 时间 / 已有供应商 / 不信任 / 考虑一下 / 没效果」分类。
-
----
-
-## 可选：接入 AI 实时生成
-
-控制台 → 设置 → **AI 实时生成**：
-
-- Base URL：任意 OpenAI 兼容接口，如 `https://api.openai.com/v1`、DeepSeek、通义、本地 Ollama（`http://127.0.0.1:11434/v1`）。
-- 模型、API Key 填好并勾选启用。
-
-开启后：AI 生成的话术排在前面（标签「AI 实时」），规则库结果作为兜底补齐到 3 条。
-接口失败 / 超时 25 秒会自动回退，不会卡住悬浮窗。
-
-Key 只保存在本机 `config.json`，不会上传。
-
----
-
-## 识别引擎说明
-
-| 平台 | 默认引擎 | 说明 |
-| --- | --- | --- |
-| Windows 10/11 | Windows 自带 OCR（WinRT） | 无需安装；需在「设置 → 时间和语言 → 语言」里装好中文 OCR 语言包（中文系统默认有） |
-| Linux / macOS | Tesseract CLI | `brew install tesseract tesseract-lang` / `apt install tesseract-ocr tesseract-ocr-chi-sim` |
-
-识别不准时：框选范围只包住**消息气泡区域**、避免输入框和侧边栏；提高截图区域的对比度通常最有效。
+1. 永不自动发送，永不自动 @ 人，永不自动点按钮。
+2. 不碰密码、验证码、Token、银行卡、身份证。
+3. 不采集物理键盘输入。
+4. 截图与聊天文本只在本机处理；接云端模型时只发送生成所需文本。
+5. 不做全屏常驻录屏；可随时暂停。
+6. 任何读取、学习、规则都能撤回、删除。
 
 ---
 
 ## 打包
 
 ```bash
-npm run dist:win       # Windows 安装包 + 便携版，输出到 release/
-npm run dist:portable  # 只出便携版 exe
+npm run dist:win         # NSIS 安装包
+npm run dist:portable    # 单文件便携版
 ```
 
-macOS：`npx electron-builder --mac`；Linux：`npx electron-builder --linux`。
-（在非 Windows 机器上交叉打 Windows 包需要 wine，建议在 Windows 上打包。）
-
----
-
-## 架构
-
-```
-src/
-  main/
-    index.js          # 窗口、IPC、会话循环、全局快捷键
-    capture.js        # 区域框选 + desktopCapturer 截图裁剪
-    ocr.js            # 引擎选择：Windows WinRT / Tesseract
-    windows-ocr.ps1   # Windows 自带 OCR 的 PowerShell 桥
-    llm.js            # OpenAI 兼容调用（可选增强）
-    store.js          # config.json / kb.json 持久化
-    kb.default.json   # 默认话术知识库（8 阶段 / 6 类异议）
-  shared/
-    engine.js         # 纯函数推荐引擎：阶段识别、异议识别、话术匹配
-  preload/
-    index.js          # contextBridge 安全 API
-    selector.js       # 选区窗口最小 API
-  renderer/
-    overlay/          # 悬浮窗 HUD
-    control/          # 控制台（运行 / 知识库 / 设置 / 关于）
-    selector/         # 全屏框选遮罩
-    mock-host.js      # 浏览器演示用的假宿主（仅预览时生效）
-preview/index.html    # 可部署的演示落地页
-tests/engine.test.js  # 推荐引擎单测
-```
-
-数据流：
-
-```
-定时器 → 截图(区域) → OCR(行文本) → 清洗去重 → 推荐引擎
-      → { 阶段 + 置信度, 异议, 3 条话术 } → 悬浮窗 / 控制台
-```
-
----
-
-## 已知限制 / 下一步
-
-- OCR 是「画面级」识别，气泡归属（谁说的）依赖排版；框选窄一点效果更好。
-- 目前按固定间隔截图，游戏/视频等高频变化场景会浪费 CPU，可在设置里调大间隔。
-- 未内置语音转写（会议/电话场景）；可后续加本地 ASR。
-- AI 直连不走系统代理；如需代理，可在 `llm.js` 里接入 `undici.ProxyAgent`。
+产物在 `release/`。打包前先在 Windows 上跑一遍 `npm test` 与 `npm start`。

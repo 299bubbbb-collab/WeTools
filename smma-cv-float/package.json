@@ -1,8 +1,8 @@
 {
   "name": "smma-cv-float",
   "productName": "SMMA 悬浮话术顾问",
-  "version": "0.1.0",
-  "description": "桌面悬浮窗：读屏识别会话内容，实时推荐销售话术（SMMA / DM 销售场景）",
+  "version": "0.2.0",
+  "description": "桌面悬浮沟通副驾：绿环悬停给三版回复，规则离线可用，可选 OpenAI 兼容云端",
   "main": "src/main/index.js",
   "scripts": {
     "start": "electron .",

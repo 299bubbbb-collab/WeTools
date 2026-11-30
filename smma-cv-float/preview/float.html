@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SMMA 话术顾问 · 浮窗交互演示</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%231D9E75' stroke-width='2.5'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --ink: #1a1a18; --ink-2: #4a4a46; --muted: #7c7c76; --faint: #a8a8a0;
+    --line: #e7e7e2; --line-2: #efefec; --bg: #f4f4f0; --card: #fff;
+    --green: #1D9E75; --blue: #378ADD; --coral: #D85A30;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(40% 36% at 18% 12%, rgba(29,158,117,.06), transparent 70%),
+      radial-gradient(40% 36% at 88% 82%, rgba(55,138,221,.06), transparent 70%);
+  }
+  .top { max-width: 1240px; margin: 0 auto; padding: 44px 32px 8px; }
+  .kicker { font-size: 11.5px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; margin-bottom: 10px; }
+  h1 { font-size: 32px; letter-spacing: -.02em; font-weight: 650; margin-bottom: 10px; }
+  .lede { font-size: 14.5px; color: var(--ink-2); max-width: 620px; line-height: 1.75; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .tips { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  .tips span { display: inline-flex; align-items: center; gap: 7px; }
+  .tips i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
+
+  .desk { position: relative; max-width: 1240px; height: 700px; margin: 26px auto 60px; padding: 0 32px; }
+  .chat {
+    position: absolute; left: 32px; top: 30px; width: 560px; max-width: calc(100% - 64px);
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden;
+  }
+  .chat-head { display: flex; align-items: center; gap: 10px; padding: 13px 18px; border-bottom: 1px solid var(--line-2); }
+  .avatar { width: 28px; height: 28px; border-radius: 8px; background: #e7f3ee; color: var(--green); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .chat-head b { font-size: 13.5px; font-weight: 620; }
+  .chat-head small { display: block; font-size: 10.5px; color: var(--faint); }
+  .chat-body { padding: 20px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { display: flex; gap: 9px; align-items: flex-start; }
+  .msg .bubble { max-width: 78%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.65; }
+  .msg.them .bubble { background: #f5f5f1; color: var(--ink-2); border-top-left-radius: 3px; }
+  .msg.me { flex-direction: row-reverse; }
+  .msg.me .bubble { background: #e9f4ef; color: #1d5c47; border-top-right-radius: 3px; }
+  .msg .who { width: 26px; height: 26px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 10.5px; }
+  .msg.them .who { background: #f0f0eb; color: var(--muted); }
+  .msg.me .who { background: #dfeee8; color: var(--green); }
+  .chat-input { border-top: 1px solid var(--line-2); padding: 11px 18px; font-size: 12px; color: var(--faint); display: flex; justify-content: space-between; }
+
+  #float {
+    position: absolute; left: 58%; top: 92px;
+    width: 72px; height: 72px; border: 0; background: transparent;
+    transition: width .16s ease, height .16s ease;
+    z-index: 5;
+  }
+  .callout {
+    position: absolute; left: 58%; top: 400px; width: 330px;
+    border-left: 2px solid var(--line); padding: 4px 0 4px 16px;
+    font-size: 12.5px; color: var(--muted); line-height: 1.85;
+  }
+  .callout b { color: var(--ink-2); font-weight: 600; }
+  .foot { max-width: 1240px; margin: 0 auto; padding: 0 32px 48px; font-size: 12px; color: var(--faint); display: flex; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 1020px) {
+    .desk { height: auto; padding-bottom: 20px; }
+    .chat { position: static; width: 100%; }
+    #float { position: relative; left: auto; top: auto; display: block; margin: 20px 0 0 8px; }
+    .callout { position: static; width: auto; margin-top: 8px; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="kicker">SMMA CV Float · v2 交互演示</div>
+    <h1>它看见上下文，只在你需要时出现。</h1>
+    <p class="lede">右边是真实的浮窗组件，不是截图：<b>悬停绿环</b>展开三版，<b>单击</b>复制，<b>双击</b>展开小框。小框里的上下文摘要可以直接改；点 <b>↵</b> 才生成。<b>它永远不会替你发送。</b></p>
+    <div class="tips">
+      <span><i></i>绿环 = 系统就绪</span>
+      <span><i style="background:#378ADD"></i>蓝 = 正常</span>
+      <span><i style="background:#D85A30"></i>橙红 = 执剑（带代价）</span>
+      <span><i style="background:#1D9E75"></i>绿 = 委婉</span>
+    </div>
+  </div>
+
+  <div class="desk">
+    <div class="chat">
+      <div class="chat-head">
+        <div class="avatar">王</div>
+        <div><b>王医生 · 牙科诊所</b><small>WeLink · 私聊</small></div>
+      </div>
+      <div class="chat-body">
+        <div class="msg them"><div class="who">王</div><div class="bubble">你们这个怎么收费？</div></div>
+        <div class="msg me"><div class="who">我</div><div class="bubble">基础套餐 3000 一个月，含投放代运营和素材。</div></div>
+        <div class="msg them"><div class="who">王</div><div class="bubble">太贵了，而且我最近特别忙，没时间弄这些。</div></div>
+        <div class="msg them"><div class="who">王</div><div class="bubble">你们这个怎么保证效果？会不会是骗子。</div></div>
+        <div class="msg them"><div class="who">王</div><div class="bubble">我再考虑一下吧。</div></div>
+      </div>
+      <div class="chat-input"><span>输入消息…</span><span>人工发送</span></div>
+    </div>
+
+    <iframe id="float" src="../src/renderer/overlay/index.html" title="浮窗演示" scrolling="no"></iframe>
+
+    <div class="callout">
+      <b>后台在做什么</b><br/>
+      读最后几条消息 → 判断情绪「犹豫」、异议「价格贵」→ 生成三版：先算回本、点破隐性成本、给低成本台阶。<br/><br/>
+      <b>你可以现在试</b><br/>
+      把鼠标放到绿环上；单击任意一版；双击圆环打开小框，改摘要后按 ↵。
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>不自动发送</span><span>不碰凭据</span><span>截图不出机</span><span>规则可离线运行</span>
+  </div>
+
+  <script>
+    window.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'smma-size') return
+      var f = document.getElementById('float')
+      var map = { ring: [72, 72], hover: [384, 288], editor: [380, 568] }
+      var size = map[e.data.size] || map.ring
+      f.style.width = size[0] + 'px'
+      f.style.height = size[1] + 'px'
+    })
+  </script>
+</body>
+</html>

@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SMMA 话术顾问 · 方案决策台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%231D9E75' stroke-width='2.5'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --ink: #1a1a18;
+    --ink-2: #4a4a46;
+    --muted: #7c7c76;
+    --faint: #a8a8a0;
+    --line: #e7e7e2;
+    --line-2: #efefec;
+    --bg: #fbfbf9;
+    --card: #ffffff;
+    --soft: #fafafa;
+    --blue: #378ADD;
+    --green: #1D9E75;
+    --orange: #BA7517;
+    --coral: #D85A30;
+    --rose: #D4537E;
+    --violet: #7F77DD;
+    --grey: #888780;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 28px; }
+  a { color: inherit; }
+
+  /* ---------- header ---------- */
+  header.hero { padding: 64px 0 40px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: .08em; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 18px;
+  }
+  .eyebrow .ring-mini {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1.6px solid var(--green); display: inline-block;
+  }
+  h1 { font-size: 40px; line-height: 1.2; letter-spacing: -.02em; font-weight: 650; margin-bottom: 16px; }
+  .lede { font-size: 17px; color: var(--ink-2); max-width: 760px; }
+  .lede b { font-weight: 600; color: var(--ink); }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 30px; }
+  .hero-meta div { font-size: 13px; color: var(--muted); }
+  .hero-meta strong { display: block; font-size: 22px; color: var(--ink); font-weight: 600; letter-spacing: -.01em; }
+
+  /* ---------- sections ---------- */
+  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
+  .sec-head h2 { font-size: 25px; letter-spacing: -.01em; font-weight: 620; }
+  .sec-head p { font-size: 14px; color: var(--muted); max-width: 560px; }
+  .kicker { font-size: 12px; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; margin-bottom: 8px; }
+
+  /* ---------- synthesis ---------- */
+  .synth { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .synth-col { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 24px; }
+  .synth-col h3 { font-size: 16px; font-weight: 620; display: flex; align-items: center; gap: 9px; margin-bottom: 18px; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+  .synth-col.keep h3 .mk { color: var(--green); }
+  .synth-col.drop h3 .mk { color: var(--coral); }
+  .synth-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .synth-list li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+  .synth-list li:first-child { border-top: 0; }
+  .synth-list .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; }
+  .synth-list b { font-weight: 600; font-size: 14px; }
+  .synth-list span.sub { display: block; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .verdict {
+    margin-top: 24px; border: 1px solid var(--line); border-left: 3px solid var(--green);
+    border-radius: 8px; padding: 16px 20px; background: var(--card); font-size: 14.5px; color: var(--ink-2);
+  }
+  .verdict b { color: var(--ink); }
+
+  /* ---------- plans ---------- */
+  .plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .plan {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    padding: 24px; display: flex; flex-direction: column; transition: border-color .18s;
+  }
+  .plan:hover { border-color: #cfcfc8; }
+  .plan.rec { border-color: var(--green); }
+  .plan-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .plan-code { font-size: 12px; letter-spacing: .1em; color: var(--faint); font-weight: 600; }
+  .plan h3 { font-size: 19px; font-weight: 620; letter-spacing: -.01em; }
+  .badge-rec { font-size: 11px; color: var(--green); border: 1px solid var(--green); border-radius: 20px; padding: 2px 9px; white-space: nowrap; }
+  .plan .one { font-size: 14px; color: var(--ink-2); margin: 6px 0 16px; }
+  .plan .rows { display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; }
+  .plan .rows div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; }
+  .plan .rows dt { color: var(--faint); }
+  .plan .rows dd { color: var(--ink-2); }
+  .plan .rows dd.yes { color: var(--ink); }
+  .scores { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 7px; }
+  .score-line { display: grid; grid-template-columns: 56px 1fr 26px; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .bar { height: 5px; background: var(--line-2); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink); opacity: .55; }
+  .plan .total { margin-top: 14px; display: flex; align-items: baseline; justify-content: space-between; }
+  .plan .total .n { font-size: 26px; font-weight: 620; letter-spacing: -.02em; }
+  .plan .total .l { font-size: 12px; color: var(--muted); }
+  .risk-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- scorer ---------- */
+  .scorer { display: grid; grid-template-columns: 340px 1fr; gap: 32px; align-items: start; }
+  .weights { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 22px; }
+  .weights h3 { font-size: 15px; font-weight: 620; margin-bottom: 6px; }
+  .weights .hint { font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+  .w-row { margin-bottom: 15px; }
+  .w-row .lab { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .w-row .lab b { font-weight: 600; color: var(--ink); }
+  .w-row .lab span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 4px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--card); border: 2px solid var(--green); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--card); border: 2px solid var(--green); cursor: pointer; }
+  .w-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn { font-family: inherit; font-size: 13px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; transition: border-color .15s, color .15s; }
+  .btn:hover { border-color: #c9c9c2; color: var(--ink); }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.primary:hover { filter: brightness(.95); }
+  .rank { display: flex; flex-direction: column; gap: 12px; }
+  .rank-item { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; transition: border-color .2s; }
+  .rank-item.win { border-color: var(--green); }
+  .rank-item .pos { font-size: 13px; color: var(--faint); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rank-item .nm { font-size: 14.5px; font-weight: 600; }
+  .rank-item .nm span { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .rank-item .sc { font-size: 20px; font-weight: 620; font-variant-numeric: tabular-nums; }
+  .rank-item .sc small { font-size: 11px; color: var(--faint); font-weight: 400; }
+  .rank-foot { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+  /* ---------- live mock ---------- */
+  .mock-wrap { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: start; }
+  .mock-note h3 { font-size: 16px; font-weight: 620; margin-bottom: 8px; }
+  .mock-note p { font-size: 14px; color: var(--ink-2); margin-bottom: 14px; }
+  .mock-note ul { list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; color: var(--ink-2); }
+  .mock-note li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; }
+  .mock-note li .ck { color: var(--green); font-size: 13px; }
+  .stage { margin-top: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 32px; min-height: 300px; display: flex; align-items: center; justify-content: center; gap: 26px; }
+  .demo-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .sw-preview { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .sw-label { font-size: 11.5px; color: var(--faint); }
+  .ring-area { position: relative; width: 250px; height: 250px; flex: none; display: flex; align-items: center; justify-content: center; z-index: 3; }
+  .ring-wrap { position: relative; cursor: pointer; user-select: none; }
+  .ring {
+    width: 44px; height: 44px; border-radius: 50%; border: 2px solid #cfcfc8;
+    display: flex; align-items: center; justify-content: center; background: #fff;
+    transition: border-color .2s, transform .2s;
+  }
+  .ring.active { border-color: var(--green); }
+  .ring:hover { transform: scale(1.04); }
+  .ring .core { width: 10px; height: 10px; border-radius: 50%; background: transparent; transition: background .18s; }
+  .ring.flash { animation: flash .45s; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(29,158,117,.28); } 100% { box-shadow: 0 0 0 16px rgba(29,158,117,0); } }
+  .variants {
+    position: absolute; left: 62px; top: 50%; transform: translateY(-50%) translateX(-4px);
+    width: 250px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    opacity: 0; visibility: hidden; transition: opacity .18s, transform .18s; z-index: 9;
+  }
+  .ring-wrap:hover .variants, .variants.pin { opacity: 1; visibility: visible; transform: translateY(-50%) translateX(0); }
+  .vrow { display: grid; grid-template-columns: 10px 1fr; gap: 10px; padding: 11px 14px; border-top: 1px solid var(--line-2); cursor: pointer; }
+  .vrow:first-child { border-top: 0; }
+  .vrow .vd { width: 7px; height: 7px; border-radius: 50%; margin-top: 8px; }
+  .vrow p { font-size: 12.5px; line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .vrow:hover p, .vrow.on p { -webkit-line-clamp: 6; }
+  .vrow:hover, .vrow.on { background: var(--soft); }
+  .vrow .why { display: none; margin-top: 5px; font-size: 11px; color: var(--faint); }
+  .vrow:hover .why, .vrow.on .why { display: block; }
+  .ring-hint { position: absolute; top: -10px; left: 0; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+  .stage { overflow: visible; }
+
+  /* small window */
+  .smallwin {
+    width: 360px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    padding: 14px; display: flex; flex-direction: column; gap: 11px;
+    opacity: .5; pointer-events: none; transition: opacity .25s; position: relative; z-index: 1;
+  }
+  .smallwin.open { opacity: 1; pointer-events: auto; }
+  .sw-bar { display: flex; align-items: center; justify-content: space-between; }
+  .dots { display: flex; gap: 9px; }
+  .idot { width: 9px; height: 9px; border-radius: 50%; cursor: pointer; position: relative; }
+  .idot.sel { outline: 1px solid var(--ink); outline-offset: 2px; }
+  .sw-title { font-size: 11px; color: var(--faint); }
+  .ctx { border: 1px solid var(--line-2); border-radius: 8px; background: var(--soft); padding: 10px 11px; display: grid; grid-template-columns: 8px 1fr auto; gap: 9px; align-items: start; }
+  .ctx .st { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; }
+  .ctx .txt { font-size: 12px; line-height: 1.65; color: var(--ink-2); }
+  .ctx .txt b { color: var(--ink); font-weight: 600; }
+  .ctx .ops { display: flex; gap: 8px; font-size: 12px; color: var(--muted); }
+  .ctx .ops span { cursor: pointer; }
+  .draft { border: 1px solid var(--line-2); border-radius: 8px; background: var(--soft); padding: 9px 11px; display: flex; align-items: center; gap: 8px; }
+  .draft input { border: 0; background: transparent; outline: none; font-family: inherit; font-size: 12.5px; flex: 1; color: var(--ink-2); }
+  .draft .run { color: var(--green); font-size: 13px; cursor: pointer; }
+  .scenes { display: flex; gap: 11px; padding: 2px 2px 4px; }
+  .sdot { width: 8px; height: 8px; border-radius: 50%; cursor: pointer; }
+  .replies { display: flex; flex-direction: column; border-top: 1px solid var(--line-2); }
+  .rrow { display: grid; grid-template-columns: 8px 1fr; gap: 9px; padding: 9px 2px; border-bottom: 1px solid var(--line-2); cursor: pointer; }
+  .rrow:last-child { border-bottom: 0; }
+  .rrow .rd { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; }
+  .rrow p { font-size: 12px; line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .rrow:hover p { -webkit-line-clamp: 7; }
+  .rrow:hover { background: var(--soft); }
+  .sw-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--faint); }
+  .sw-foot .close { cursor: pointer; }
+
+  /* toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(10px);
+    background: var(--ink); color: #fff; font-size: 13px; padding: 9px 18px; border-radius: 8px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+  .step { padding: 24px 20px; border-left: 1px solid var(--line-2); }
+  .step:first-child { border-left: 0; }
+  .step .num { font-size: 12px; color: var(--faint); letter-spacing: .1em; margin-bottom: 10px; }
+  .step h4 { font-size: 15px; font-weight: 620; margin-bottom: 6px; }
+  .step p { font-size: 12.5px; color: var(--muted); }
+  .step .done { margin-top: 12px; font-size: 11.5px; color: var(--green); }
+
+  /* decisions */
+  .asks { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+  .ask { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 18px 22px; border-top: 1px solid var(--line-2); }
+  .ask:first-child { border-top: 0; }
+  .ask .qn { font-size: 12px; color: var(--faint); font-weight: 600; padding-top: 3px; }
+  .ask b { font-size: 14.5px; font-weight: 600; }
+  .ask span { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
+  footer { padding: 40px 0 64px; color: var(--faint); font-size: 12.5px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 960px) {
+    h1 { font-size: 30px; }
+    .synth, .plans, .scorer, .mock-wrap { grid-template-columns: 1fr; }
+    .road { grid-template-columns: 1fr 1fr; }
+    .step:nth-child(3) { border-left: 0; }
+    .step:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+    .ring-area { width: 100%; justify-content: flex-start; }
+    .variants { left: 56px; width: 230px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 18px; }
+    .plans, .road { grid-template-columns: 1fr; }
+    .step { border-left: 0; border-top: 1px solid var(--line-2); }
+    .step:first-child { border-top: 0; }
+    .smallwin { width: 100%; }
+    .variants { left: 0; top: 56px; transform: none; width: 100%; }
+    .ring-wrap:hover .variants, .variants.pin { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow"><span class="ring-mini"></span>SMMA CV Float · 方案决策台</div>
+    <h1>先定路线，再写代码。</h1>
+    <p class="lede">
+      我读完了你 7 份文档。你的设计几乎全对——<b>简洁、色点、上下文摘要、三版语气、不自动发送</b>，这些都不动。
+      真正让 v2 卡住的不是想法，是<b>「先做最难的读屏，再谈能不能用」</b>的工程顺序。下面把取舍摊开，四个方案你自己拍。
+    </p>
+    <div class="hero-meta">
+      <div><strong>7</strong>份原始文档被提炼</div>
+      <div><strong>4</strong>条可选路线</div>
+      <div><strong>1</strong>个可直接点的 UI 原型</div>
+      <div><strong>0</strong>条红线被放宽</div>
+    </div>
+  </header>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="kicker">01 · 复盘</div>
+        <h2>取其精华，去其糟粕</h2>
+      </div>
+      <p>「糟粕」不是你的想法糟，而是这条路径在工程上会把你拖垮。左边照做，右边绕开。</p>
+    </div>
+
+    <div class="synth">
+      <div class="synth-col keep">
+        <h3><span class="mk">●</span> 精华 · 全部保留 <span class="tag">不动</span></h3>
+        <ul class="synth-list">
+          <li><span class="dot" style="background:var(--green)"></span><div><b>绿环 + 小框双形态</b><span class="sub">待机几乎不可见，悬停露三版，单击复制，双击才展开。这是「不打扰」的正确答案。</span></div></li>
+          <li><span class="dot" style="background:var(--blue)"></span><div><b>上下文摘要 = 识别回执</b><span class="sub">不靠复述一句话，而是摆出「多句需求 + 情绪 + 核心诉求」，可编辑、可重读。解决了「我怎么知道它读对了」。</span></div></li>
+          <li><span class="dot" style="background:var(--coral)"></span><div><b>三版语气，固定顺序</b><span class="sub">蓝正常 → 橙红执剑 → 绿委婉；执剑必须并列、必须带「代价」。有剑不用 ≠ 无剑可用。</span></div></li>
+          <li><span class="dot" style="background:var(--violet)"></span><div><b>第一性四步 + 经典底座</b><span class="sub">事实→要改变的认知→对方状态→最短路径。经典只提供「人为何这样反应」，实证优先，引一句配一句机制。</span></div></li>
+          <li><span class="dot" style="background:var(--ink)"></span><div><b>红线</b><span class="sub">永不自动发送、不碰凭据、不采键盘、数据不出机、失焦即停。这些是产品的信任基础，一条不放宽。</span></div></li>
+          <li><span class="dot" style="background:var(--green)"></span><div><b>批判性学习（三重校验）</b><span class="sub">学表达不学事实；重复≥3次才生效；负反馈降级；冲突并列不覆盖。这是「越用越像你」的引擎。</span></div></li>
+        </ul>
+      </div>
+
+      <div class="synth-col drop">
+        <h3><span class="mk">●</span> 糟粕 · 建议砍掉 <span class="tag">换路径</span></h3>
+        <ul class="synth-list">
+          <li><span class="dot" style="background:var(--coral)"></span><div><b>一上来就做 P0→P4 全量</b><span class="sub">读屏、OCR、学习、打包同时开工，任何一环卡住整个产品都不可用。这是 v2 失败的结构性原因。</span></div></li>
+          <li><span class="dot" style="background:var(--coral)"></span><div><b>四进程常驻：网站 + OCR + DeepTutor + 浮窗</b><span class="sub">日常维护极脆（8899 已经停了）。用户要的是「一个东西」，不是一套微服务。</span></div></li>
+          <li><span class="dot" style="background:var(--coral)"></span><div><b>把「读屏」当第一优先级先做</b><span class="sub">UIA / OCR / 焦点竞争是整条链路最难、最不稳定的一段。先做它 = 用最不确定的部分决定生死。</span></div></li>
+          <li><span class="dot" style="background:var(--orange)"></span><div><b>Python + PyQt6 + 一堆系统依赖</b><span class="sub">环境重、Windows 专属、打包 100MB+、升级易碎。你的核心诉求是「简洁」，栈也要简洁。</span></div></li>
+          <li><span class="dot" style="background:var(--orange)"></span><div><b>先写全套规格，再验证最小闭环</b><span class="sub">文档已经足够多，缺的是「今天就能用」的那一个动作。规格应服务于闭环，不是替代闭环。</span></div></li>
+          <li><span class="dot" style="background:var(--grey)"></span><div><b>固定的「执剑」内容仓库</b><span class="sub">洞察库保留，但不把「执剑」写死成三段模板；它应由当前上下文 + 模型生成，避免空洞。</span></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <b>一句话结论：</b>设计的 90% 可以直接照做；要换的是工程顺序——<b>先做一个「不读屏也能用」的可交付内核</b>，再按插件方式把读屏、学习、打包一个个接上去。每一步都能独立使用，任何一步失败都不影响前面。
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="kicker">02 · 选路</div>
+        <h2>四条路线，各自的代价</h2>
+      </div>
+      <p>评分基于你的六个真实诉求：判断准、不打扰、快可用、低风险、好维护、隐私。满分 5。</p>
+    </div>
+
+    <div class="plans" id="planGrid">
+      <!-- A -->
+      <article class="plan" data-code="A">
+        <div class="plan-top">
+          <div>
+            <div class="plan-code">方案 A</div>
+            <h3>极简绿环版</h3>
+          </div>
+        </div>
+        <p class="one">只做浮窗核心闭环：绿环 + 小框 + 三版 + 复制。上下文手动填或粘贴，规则引擎离线出话术，可选接模型。</p>
+        <div class="rows">
+          <div><dt>包含</dt><dd>双形态 UI、甲方案单击/双击、色点语义、离线规则生成三版、复制到剪贴板</dd></div>
+          <div><dt>不做</dt><dd>读屏、OCR、自动学习、exe 打包</dd></div>
+          <div><dt>技术栈</dt><dd>Electron（已在跑）+ 原生 HTML/CSS/JS，零外部服务</dd></div>
+          <div><dt>适合</dt><dd>想尽快有一个「能用」的东西，先验证交互值不值得</dd></div>
+        </div>
+        <div class="scores" data-scores='{"判断准":2,"不打扰":5,"快可用":5,"低风险":5,"好维护":5,"隐私":5}'></div>
+        <div class="risk-note">风险：上下文靠你粘贴，「判断准」打折；不做学习就「不会越来越像你」。</div>
+      </article>
+
+      <!-- B -->
+      <article class="plan" data-code="B">
+        <div class="plan-top">
+          <div>
+            <div class="plan-code">方案 B</div>
+            <h3>读屏全量版</h3>
+          </div>
+        </div>
+        <p class="one">完全按原需求 P0–P4：WeLink UIA + 微信 OCR + 上下文摘要 + 批判性学习 + 打包 exe。</p>
+        <div class="rows">
+          <div><dt>包含</dt><dd>全部功能，一次性做到位，最接近你最初设想的「数字分身」</dd></div>
+          <div><dt>不做</dt><dd>—（自动发送仍然永不做）</dd></div>
+          <div><dt>技术栈</dt><dd>Windows UIA/OCR 桥 + 模型适配层 + 学习状态机 + 打包</dd></div>
+          <div><dt>适合</dt><dd>你确定要一次性投入，且能接受较长周期与返工</dd></div>
+        </div>
+        <div class="scores" data-scores='{"判断准":5,"不打扰":4,"快可用":1,"低风险":2,"好维护":2,"隐私":4}'></div>
+        <div class="risk-note">风险：读屏链路一旦不稳（微信自绘、焦点竞争），整产品不可用；最容易重蹈 v2。</div>
+      </article>
+
+      <!-- C -->
+      <article class="plan rec" data-code="C">
+        <div class="plan-top">
+          <div>
+            <div class="plan-code">方案 C</div>
+            <h3>渐进混合版</h3>
+          </div>
+          <span class="badge-rec">推荐</span>
+        </div>
+        <p class="one">用 A 做可交付内核，读屏做成「插件式采集器」：先 WeLink UIA，失败即退粘贴/框选；学习闭环后置。</p>
+        <div class="rows">
+          <div><dt>包含</dt><dd>A 的全部 + 采集器插件 + 统一模型适配层（DeepTutor / OpenAI 兼容 / 本地 Ollama）+ 上下文摘要</dd></div>
+          <div><dt>不做</dt><dd>首版不做自动学习、不强制 exe；微信 OCR 作为降级选项</dd></div>
+          <div><dt>技术栈</dt><dd>Electron 主进程桥 + 规则引擎 + 可选模型层；单一应用，不额外起服务</dd></div>
+          <div><dt>适合</dt><dd>既要能力最强，又不想再赌一次；每阶段都能独立用</dd></div>
+        </div>
+        <div class="scores" data-scores='{"判断准":5,"不打扰":5,"快可用":4,"低风险":4,"好维护":4,"隐私":5}'></div>
+        <div class="risk-note">风险：需要定义清晰的「采集器接口」，但这是可控的工程成本，不是赌博。</div>
+      </article>
+
+      <!-- D -->
+      <article class="plan" data-code="D">
+        <div class="plan-top">
+          <div>
+            <div class="plan-code">方案 D</div>
+            <h3>网页优先版</h3>
+          </div>
+        </div>
+        <p class="one">先不碰浮窗，升级你已有的「话术顾问」网站：执剑开关、知识注入、反馈闭环。零安装，立刻可用。</p>
+        <div class="rows">
+          <div><dt>包含</dt><dd>网站增强、反馈学习、历史回溯；后续再包一层 Electron 壳变浮窗</dd></div>
+          <div><dt>不做</dt><dd>浮窗、读屏、不切窗口</dd></div>
+          <div><dt>技术栈</dt><dd>现有 Python 网站 + 提示词工程，改动最小</dd></div>
+          <div><dt>适合</dt><dd>先拿到「越用越像你」的价值，浮窗以后再说</dd></div>
+        </div>
+        <div class="scores" data-scores='{"判断准":4,"不打扰":2,"快可用":5,"低风险":5,"好维护":5,"隐私":5}'></div>
+        <div class="risk-note">风险：要切窗口、手动粘贴，违背你「不打扰、一步到位」的第一诉求。</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="kicker">03 · 一起敲定</div>
+        <h2>把你的偏好调进去，看它推荐谁</h2>
+      </div>
+      <p>拖动权重，排序会实时变化。这就是「咱俩一同敲定」的那张桌子。</p>
+    </div>
+
+    <div class="scorer">
+      <div class="weights">
+        <h3>你更在意什么？</h3>
+        <p class="hint">默认按你文档里的排序：判断准 &gt; 不打扰 &gt; 一步到位。</p>
+        <div id="weightRows"></div>
+        <div class="w-actions">
+          <button class="btn" id="resetW">恢复默认</button>
+          <button class="btn primary" id="applyW">按此排序</button>
+        </div>
+      </div>
+      <div>
+        <div class="rank" id="rankList"></div>
+        <p class="rank-foot" id="rankFoot"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="kicker">04 · 可视化</div>
+        <h2>推荐方案的界面，现在就能点</h2>
+      </div>
+      <p>严格按你锁定的规格实现：绿环四态、悬停三版、250ms 单击/双击消歧、小框全要素。这不是图，是能操作的原型。</p>
+    </div>
+
+    <div class="mock-wrap">
+      <div class="mock-note">
+        <h3>上手试三下</h3>
+        <p>鼠标放到圆环上 → 竖排三版展开；移到某版 → 展开全文、环内点变色；单击 → 250ms 后复制；双击 → 展开右侧小框（并取消复制）。</p>
+        <ul>
+          <li><span class="ck">✓</span><span>待机是灰色空心环，已启动是纯绿环，无内点、无文字。</span></li>
+          <li><span class="ck">✓</span><span>三版顺序固定：蓝正常 → 橙红执剑 → 绿委婉，不标类型文字。</span></li>
+          <li><span class="ck">✓</span><span>双击展开时不会先把某版塞进剪贴板——这是甲方案的关键。</span></li>
+          <li><span class="ck">✓</span><span>小框里上下文摘要可直接改；点 ↵ 才生成，不自动跑。</span></li>
+          <li><span class="ck">✓</span><span>任何时候都不发送，只复制。</span></li>
+        </ul>
+      </div>
+
+      <div class="demo-col">
+      <div class="stage">
+        <div class="ring-area">
+          <div class="ring-wrap" id="ringWrap">
+            <div class="ring active" id="ring"><span class="core" id="ringCore"></span></div>
+            <div class="variants" id="variants">
+              <div class="vrow" data-color="#378ADD">
+                <span class="vd" style="background:#378ADD"></span>
+                <div>
+                  <p>王医生，理解您忙。我先把方案压缩成三条：只做两件最见效的事，绝不占您太多时间，您看哪天方便我花十分钟过一遍？</p>
+                  <div class="why">理由：先接住「忙」再降门槛。风险：对方可能仍用忙推脱。</div>
+                </div>
+              </div>
+              <div class="vrow" data-color="#D85A30">
+                <span class="vd" style="background:#D85A30"></span>
+                <div>
+                  <p>明白，那我不绕弯：现在投广告越投越贵，是因为到店转化没接住，不是流量不够。给我一次把转化补上的机会，两周看不到变化您直接停。</p>
+                  <div class="why">理由：点破隐性变量并给退出权。代价：语气偏强，可能被读成施压。</div>
+                </div>
+              </div>
+              <div class="vrow" data-color="#1D9E75">
+                <span class="vd" style="background:#1D9E75"></span>
+                <div>
+                  <p>完全理解，最近确实都难。这样，我不占您时间，先发一份一页的「到店转化自查」，您有空扫一眼，觉得有用我们再聊，没用就当没打扰。</p>
+                  <div class="why">理由：留余地、给低成本台阶。风险：推进节奏会慢。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ring-hint" id="ringHint">悬停看三版 · 单击复制 · 双击展开</div>
+        </div>
+      </div>
+      <div class="sw-preview">
+        <div class="sw-label">双击圆环后展开 · 小框预览（可直接点）</div>
+        <div class="smallwin" id="smallwin">
+          <div class="sw-bar">
+            <div class="dots" id="idDots"></div>
+            <span class="sw-title">回复侧</span>
+          </div>
+
+          <div class="ctx">
+            <span class="st" style="background:var(--green)"></span>
+            <div class="txt" contenteditable="true" spellcheck="false"><b>对方连问三句</b>，情绪从不耐到松动：核心诉求是「怕被推销 + 预算紧 + 要看到确定性」。最后一句「我再考虑一下」是软化，不是拒绝。</div>
+            <div class="ops"><span title="重读当前窗口">⟳</span><span class="run" title="生成" id="swRun">↵</span></div>
+          </div>
+
+          <div class="draft">
+            <input value="接着谈，推进到约十分钟沟通" />
+            <span class="run" id="swRun2">↵</span>
+          </div>
+
+          <div class="scenes" id="scenes"></div>
+
+          <div class="replies">
+            <div class="rrow" data-color="#378ADD">
+              <span class="rd" style="background:#378ADD"></span>
+              <p>王医生，理解您忙。我先把方案压缩成三条：只做两件最见效的事，绝不占您太多时间，您看哪天方便我花十分钟过一遍？</p>
+            </div>
+            <div class="rrow" data-color="#D85A30">
+              <span class="rd" style="background:#D85A30"></span>
+              <p>明白，那我不绕弯：现在投广告越投越贵，是因为到店转化没接住，不是流量不够。给我一次把转化补上的机会，两周看不到变化您直接停。</p>
+            </div>
+            <div class="rrow" data-color="#1D9E75">
+              <span class="rd" style="background:#1D9E75"></span>
+              <p>完全理解，最近确实都难。这样，我不占您时间，先发一份一页的「到店转化自查」，您有空扫一眼，觉得有用我们再聊，没用就当没打扰。</p>
+            </div>
+          </div>
+
+          <div class="sw-foot"><span>点行即复制 · 不发送</span><span class="close" id="swClose">收起 ×</span></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="kicker">05 · 路线图</div>
+        <h2>如果选 C，具体怎么落地</h2>
+      </div>
+      <p>每完成一步都可独立使用；任何一步失败，前面照常跑。</p>
+    </div>
+    <div class="road">
+      <div class="step">
+        <div class="num">STEP 01</div>
+        <h4>内核可用</h4>
+        <p>绿环 + 小框 + 手动/粘贴上下文 + 规则三版 + 复制。已有 Electron 骨架，直接改成锁定 UI。</p>
+        <div class="done">交付即可日常用</div>
+      </div>
+      <div class="step">
+        <div class="num">STEP 02</div>
+        <h4>接 WeLink</h4>
+        <p>采集器插件先做 WeLink（Chromium，UIA 概率高）；读不到就自动退粘贴/框选，不报错。</p>
+        <div class="done">失败也不影响 STEP 01</div>
+      </div>
+      <div class="step">
+        <div class="num">STEP 03</div>
+        <h4>接模型与摘要</h4>
+        <p>统一模型适配层；上下文摘要由模型生成，可编辑、可 ⟳ 重读；无模型时规则兜底。</p>
+        <div class="done">判断准上一个台阶</div>
+      </div>
+      <div class="step">
+        <div class="num">STEP 04</div>
+        <h4>学习与打包</h4>
+        <p>三重校验状态机 + 沉淀写入；最后打包成单 exe，设置面板切模型源。</p>
+        <div class="done">越用越像你</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="border-bottom:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="kicker">06 · 拍板</div>
+        <h2>只剩三个问题需要你回答</h2>
+      </div>
+      <p>其余我都按你文档的锁定版执行，不再问第二遍。</p>
+    </div>
+    <div class="asks">
+      <div class="ask"><span class="qn">Q1</span><div><b>走哪条路线？</b><span>A 极简先跑 / B 全量 / C 渐进混合（推荐）/ D 网页优先。选 C 意味着第一步就能用，后续逐步长能力。</span></div></div>
+      <div class="ask"><span class="qn">Q2</span><div><b>上下文从哪来？</b><span>先用「粘贴/手填」起步，还是第一版就尝试 WeLink 自动读屏？后者更省事，但不保证一次成功。</span></div></div>
+      <div class="ask"><span class="qn">Q3</span><div><b>模型怎么接？</b><span>DeepTutor 默认 / OpenAI 兼容 API / 本地 Ollama（完全不出机）。也可以先纯规则、之后再接。</span></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>SMMA CV Float · 方案决策台 · 基于 2026-11-28 锁定规格</span>
+    <span>颜色谱系硬编码 · 不自动发送 · 数据不出机</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- 数据 ---------------- */
+  var plans = [
+    { code: 'A', name: '极简绿环版', scores: { '判断准': 2, '不打扰': 5, '快可用': 5, '低风险': 5, '好维护': 5, '隐私': 5 }, note: '最快拿到可用交互，不赌读屏' },
+    { code: 'B', name: '读屏全量版', scores: { '判断准': 5, '不打扰': 4, '快可用': 1, '低风险': 2, '好维护': 2, '隐私': 4 }, note: '能力最全，风险最高' },
+    { code: 'C', name: '渐进混合版', scores: { '判断准': 5, '不打扰': 5, '快可用': 4, '低风险': 4, '好维护': 4, '隐私': 5 }, note: '内核先跑，能力插件化长出来' },
+    { code: 'D', name: '网页优先版', scores: { '判断准': 4, '不打扰': 2, '快可用': 5, '低风险': 5, '好维护': 5, '隐私': 5 }, note: '零安装，但违背不打扰' }
+  ];
+  var dims = ['判断准', '不打扰', '快可用', '低风险', '好维护', '隐私'];
+  var defaults = { '判断准': 5, '不打扰': 5, '快可用': 3, '低风险': 4, '好维护': 3, '隐私': 5 };
+  var weights = Object.assign({}, defaults);
+
+  /* ---------------- 方案卡评分条 ---------------- */
+  document.querySelectorAll('.plan').forEach(function (card) {
+    var host = card.querySelector('.scores');
+    if (!host) return;
+    var data = JSON.parse(host.getAttribute('data-scores'));
+    host.innerHTML = dims.map(function (d) {
+      var v = data[d] || 0;
+      return '<div class="score-line"><span>' + d + '</span><span class="bar"><i style="width:' + (v / 5 * 100) + '%"></i></span><span>' + v + '</span></div>';
+    }).join('');
+  });
+
+  /* ---------------- 权重滑块 ---------------- */
+  var wRows = document.getElementById('weightRows');
+  wRows.innerHTML = dims.map(function (d, i) {
+    return '<div class="w-row">' +
+      '<div class="lab"><b>' + d + '</b><span id="wv' + i + '">' + weights[d] + '</span></div>' +
+      '<input type="range" min="0" max="5" step="1" value="' + weights[d] + '" data-dim="' + d + '" data-i="' + i + '" />' +
+      '</div>';
+  }).join('');
+
+  function total(p) {
+    var sum = 0, wsum = 0;
+    dims.forEach(function (d) { sum += (p.scores[d] || 0) * weights[d]; wsum += weights[d]; });
+    return wsum ? sum / wsum : 0;
+  }
+
+  var rankList = document.getElementById('rankList');
+  var rankFoot = document.getElementById('rankFoot');
+
+  function renderRank() {
+    var arr = plans.slice().map(function (p) { return { p: p, t: total(p) }; });
+    arr.sort(function (a, b) { return b.t - a.t; });
+    rankList.innerHTML = arr.map(function (x, i) {
+      return '<div class="rank-item' + (i === 0 ? ' win' : '') + '">' +
+        '<span class="pos">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<span class="nm">方案 ' + x.p.code + ' · ' + x.p.name + '<span>' + x.p.note + '</span></span>' +
+        '<span class="sc">' + x.t.toFixed(2) + '<small> / 5</small></span>' +
+        '</div>';
+    }).join('');
+    rankFoot.textContent = '当前组合下，推荐方案 ' + arr[0].p.code + ' · ' + arr[0].p.name + '。权重变了排序会变，说明它确实是你的选择，不是我的。';
+  }
+
+  wRows.addEventListener('input', function (e) {
+    var input = e.target;
+    if (input.type !== 'range') return;
+    weights[input.getAttribute('data-dim')] = parseInt(input.value, 10);
+    document.getElementById('wv' + input.getAttribute('data-i')).textContent = input.value;
+    renderRank();
+  });
+
+  document.getElementById('resetW').addEventListener('click', function () {
+    weights = Object.assign({}, defaults);
+    wRows.querySelectorAll('input[type=range]').forEach(function (inp) {
+      inp.value = weights[inp.getAttribute('data-dim')];
+      document.getElementById('wv' + inp.getAttribute('data-i')).textContent = inp.value;
+    });
+    renderRank();
+    toast('已恢复默认权重');
+  });
+  document.getElementById('applyW').addEventListener('click', function () {
+    renderRank();
+    toast('排序已按你的权重更新');
+    document.getElementById('rankList').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  renderRank();
+
+  /* ---------------- toast ---------------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------------- 复制 ---------------- */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------- 绿环交互 ---------------- */
+  var ring = document.getElementById('ring');
+  var ringCore = document.getElementById('ringCore');
+  var ringWrap = document.getElementById('ringWrap');
+  var ringHint = document.getElementById('ringHint');
+  var variants = document.getElementById('variants');
+  var vrows = Array.prototype.slice.call(variants.querySelectorAll('.vrow'));
+  var clickTimer = null;
+  var hovered = 0;
+
+  vrows.forEach(function (row, i) {
+    row.addEventListener('mouseenter', function () {
+      hovered = i;
+      ringCore.style.background = row.getAttribute('data-color');
+      vrows.forEach(function (r, j) { r.classList.toggle('on', i === j); });
+    });
+  });
+  ringWrap.addEventListener('mouseleave', function () {
+    if (!smallOpen) { ringCore.style.background = 'transparent'; }
+    vrows.forEach(function (r) { r.classList.remove('on'); });
+  });
+
+  function currentText() {
+    return vrows[hovered].querySelector('p').textContent.trim();
+  }
+
+  /* 单击延迟 250ms；双击取消复制并展开小框 */
+  ring.addEventListener('click', function () {
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(function () {
+      copyText(currentText());
+      ring.classList.add('flash');
+      setTimeout(function () { ring.classList.remove('flash'); }, 460);
+      toast('已复制当前版本 · 未发送');
+    }, 250);
+  });
+
+  ring.addEventListener('dblclick', function (e) {
+    e.preventDefault();
+    clearTimeout(clickTimer);
+    clickTimer = null;
+    openSmall();
+    toast('已展开小框 · 复制已取消');
+  });
+
+  vrows.forEach(function (row, i) {
+    row.addEventListener('click', function (e) {
+      e.stopPropagation();
+      clearTimeout(clickTimer);
+      hovered = i;
+      clickTimer = setTimeout(function () {
+        copyText(row.querySelector('p').textContent.trim());
+        toast('已复制该版本 · 未发送');
+      }, 250);
+    });
+  });
+
+  /* ---------------- 小框 ---------------- */
+  var smallwin = document.getElementById('smallwin');
+  var idDots = document.getElementById('idDots');
+  var scenesEl = document.getElementById('scenes');
+  var smallOpen = false;
+
+  var identities = [
+    { c: '#378ADD', n: '上级' }, { c: '#1D9E75', n: '平级' }, { c: '#BA7517', n: '下级' },
+    { c: '#D85A30', n: '家人' }, { c: '#7F77DD', n: '朋友' }, { c: '#888780', n: '客户' }
+  ];
+  idDots.innerHTML = identities.map(function (x, i) {
+    return '<span class="idot' + (i === 0 ? ' sel' : '') + '" title="' + x.n + '" style="background:' + x.c + '"></span>';
+  }).join('');
+  idDots.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('idot')) return;
+    idDots.querySelectorAll('.idot').forEach(function (d) { d.classList.remove('sel'); });
+    e.target.classList.add('sel');
+  });
+
+  var scenarios = [
+    { c: '#378ADD', n: '催办' }, { c: '#1D9E75', n: '祝贺' }, { c: '#BA7517', n: '求助' },
+    { c: '#7F77DD', n: '致谢' }, { c: '#D4537E', n: '拒绝' }
+  ];
+  scenesEl.innerHTML = scenarios.map(function (x) {
+    return '<span class="sdot" title="' + x.n + '" style="background:' + x.c + '"></span>';
+  }).join('');
+
+  function openSmall() {
+    smallOpen = true;
+    smallwin.classList.add('open');
+    ringCore.style.background = vrows[hovered].getAttribute('data-color');
+    ringHint.textContent = '小框已展开 · 双击圆环可再展开';
+  }
+  document.getElementById('swClose').addEventListener('click', function () {
+    smallOpen = false;
+    smallwin.classList.remove('open');
+    ringCore.style.background = 'transparent';
+    ringHint.textContent = '悬停看三版 · 单击复制 · 双击展开';
+  });
+
+  function runGenerate() {
+    toast('已生成 3 版（原型演示，不发送）');
+  }
+  document.getElementById('swRun').addEventListener('click', runGenerate);
+  document.getElementById('swRun2').addEventListener('click', runGenerate);
+
+  smallwin.querySelectorAll('.rrow').forEach(function (row) {
+    row.addEventListener('click', function () {
+      copyText(row.querySelector('p').textContent.trim());
+      toast('已复制该版本 · 未发送');
+    });
+  });
+})();
+</script>
+</body>
+</html>
