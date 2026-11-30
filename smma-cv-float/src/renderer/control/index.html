@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SMMA 话术顾问 · 控制台</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235b8cff'/%3E%3Cstop offset='1' stop-color='%2335d39a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./control.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <div class="brand-name">话术顾问</div>
+            <div class="brand-sub">SMMA Copilot</div>
+          </div>
+        </div>
+        <nav class="nav">
+          <button class="nav-item active" data-tab="run"><span>●</span>运行</button>
+          <button class="nav-item" data-tab="kb"><span>◈</span>话术知识库</button>
+          <button class="nav-item" data-tab="settings"><span>⚙</span>设置</button>
+          <button class="nav-item" data-tab="about"><span>ⓘ</span>关于</button>
+        </nav>
+        <div class="side-foot">
+          <div class="hint-box">
+            <div class="hint-title">三步开始</div>
+            <ol>
+              <li>框选聊天窗口区域</li>
+              <li>点「开始实时识别」</li>
+              <li>悬浮窗自动给出话术</li>
+            </ol>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- 运行 -->
+        <section class="panel active" id="tab-run">
+          <header class="page-head">
+            <div>
+              <h1>实时运行</h1>
+              <p>读屏 → OCR → 阶段判断 → 推荐话术，全过程本地完成（AI 可选）。</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn ghost" id="btn-region">选择识别区域</button>
+              <button class="btn primary" id="btn-toggle">开始实时识别</button>
+            </div>
+          </header>
+
+          <div class="status-grid">
+            <div class="stat">
+              <div class="stat-label">运行状态</div>
+              <div class="stat-value" id="stat-status">待机</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">识别引擎</div>
+              <div class="stat-value" id="stat-ocr">-</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">识别区域</div>
+              <div class="stat-value" id="stat-region">未设置</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">当前阶段</div>
+              <div class="stat-value" id="stat-stage">-</div>
+            </div>
+          </div>
+
+          <div class="work-grid">
+            <div class="card">
+              <div class="card-title">实时识别文本</div>
+              <div class="readout" id="readout">启动后这里显示从屏幕上识别到的对话。</div>
+              <div class="card-title mt">手动测试（不读屏，直接粘一段对话）</div>
+              <textarea id="manual" class="input mono" rows="4" placeholder="例：&#10;你好，在吗？我是做本地牙科的&#10;太贵了，最近也没时间"></textarea>
+              <div class="row-end">
+                <button class="btn ghost small" id="btn-analyze">分析并推荐</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">推荐话术</div>
+              <div class="rec-list" id="rec-list">
+                <div class="empty">等待分析…</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">运行日志</div>
+            <div class="log" id="log"><div class="log-empty">暂无日志</div></div>
+          </div>
+        </section>
+
+        <!-- 知识库 -->
+        <section class="panel" id="tab-kb">
+          <header class="page-head">
+            <div>
+              <h1>话术知识库</h1>
+              <p>阶段话术 + 异议应对。改完保存即生效，可导入你自己的话术体系。</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn ghost" id="btn-kb-reset">恢复默认</button>
+              <button class="btn ghost" id="btn-kb-format">格式化</button>
+              <button class="btn primary" id="btn-kb-save">保存知识库</button>
+            </div>
+          </header>
+
+          <div class="card">
+            <div class="card-title">话术变量</div>
+            <p class="sub">话术里的 {industry}、{name} 会被替换成下面的值。</p>
+            <div class="form-grid">
+              <label class="field">
+                <span>行业 / 场景</span>
+                <input id="var-industry" class="input" placeholder="例：牙科诊所 / 跨境电商" />
+              </label>
+              <label class="field">
+                <span>对方称呼</span>
+                <input id="var-name" class="input" placeholder="例：王老板" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card grow">
+            <div class="card-title">知识库 JSON <span class="kb-tip" id="kb-tip"></span></div>
+            <textarea id="kb-json" class="input mono code" spellcheck="false"></textarea>
+          </div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="panel" id="tab-settings">
+          <header class="page-head">
+            <div>
+              <h1>设置</h1>
+              <p>识别引擎、AI 生成、悬浮窗外观。</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn primary" id="btn-save-settings">保存设置</button>
+            </div>
+          </header>
+
+          <div class="card">
+            <div class="card-title">屏幕识别（OCR）</div>
+            <div class="form-grid">
+              <label class="field">
+                <span>识别引擎</span>
+                <select id="ocr-provider" class="input">
+                  <option value="auto">自动（优先 Windows 自带 OCR）</option>
+                  <option value="windows">Windows 自带 OCR（无需安装）</option>
+                  <option value="tesseract">Tesseract CLI</option>
+                  <option value="off">关闭</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>语言</span>
+                <select id="ocr-lang" class="input">
+                  <option value="zh-Hans">简体中文</option>
+                  <option value="zh-Hant">繁体中文</option>
+                  <option value="en-US">English</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>识别间隔（毫秒）</span>
+                <input id="ocr-interval" class="input" type="number" min="600" step="100" />
+              </label>
+            </div>
+            <p class="sub">Windows 10/11 自带 OCR，无需额外安装；Linux/macOS 可安装 tesseract 使用。</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">AI 实时生成（可选）</div>
+            <label class="switch">
+              <input type="checkbox" id="llm-enabled" />
+              <span>启用 AI 生成（OpenAI 兼容接口，失败会自动回退话术库）</span>
+            </label>
+            <div class="form-grid mt">
+              <label class="field wide">
+                <span>Base URL</span>
+                <input id="llm-base" class="input mono" placeholder="https://api.openai.com/v1" />
+              </label>
+              <label class="field">
+                <span>模型</span>
+                <input id="llm-model" class="input mono" placeholder="gpt-4o-mini" />
+              </label>
+              <label class="field wide">
+                <span>API Key（仅保存在本机）</span>
+                <input id="llm-key" class="input mono" type="password" placeholder="sk-..." />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">悬浮窗</div>
+            <div class="form-grid">
+              <label class="field">
+                <span>透明度 <b id="opacity-val"></b></span>
+                <input id="overlay-opacity" type="range" min="0.5" max="1" step="0.02" />
+              </label>
+              <label class="switch inline">
+                <input type="checkbox" id="overlay-ghost" />
+                <span>鼠标穿透（点击直接落到下方窗口）</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 关于 -->
+        <section class="panel" id="tab-about">
+          <header class="page-head">
+            <div>
+              <h1>关于</h1>
+              <p>SMMA 悬浮话术顾问 · 本地优先的销售副驾</p>
+            </div>
+          </header>
+          <div class="card">
+            <div class="card-title">它是什么</div>
+            <p class="para">一个始终悬浮在聊天窗口上方的副驾：实时读取屏幕中的对话，判断销售阶段与对方异议，给出 3 条可直接复制发送的话术。默认完全本地运行，只有你主动开启 AI 时才会调用外部接口。</p>
+          </div>
+          <div class="card">
+            <div class="card-title">快捷键</div>
+            <ul class="kv">
+              <li><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd><span>开始 / 暂停</span></li>
+              <li><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd><span>显示 / 隐藏悬浮窗</span></li>
+              <li><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd><span>鼠标穿透开关</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">数据位置</div>
+            <p class="para mono" id="data-path">-</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="../../shared/engine.js"></script>
+    <script src="../mock-host.js"></script>
+    <script src="./control.js"></script>
+  </body>
+</html>

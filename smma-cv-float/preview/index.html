@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SMMA 悬浮话术顾问 · 桌面销售副驾</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235b8cff'/%3E%3Cstop offset='1' stop-color='%2335d39a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --bg: #070a12;
+        --panel: rgba(18, 24, 38, 0.72);
+        --line: rgba(255, 255, 255, 0.09);
+        --text: #eef2ff;
+        --muted: #9aa7c4;
+        --faint: #5f6b86;
+        --blue: #5b8cff;
+        --emerald: #35d39a;
+        --violet: #a98bff;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { scroll-behavior: smooth; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(60% 50% at 78% -10%, rgba(91, 140, 255, 0.22), transparent 60%),
+          radial-gradient(45% 40% at 8% 18%, rgba(53, 211, 154, 0.1), transparent 60%),
+          radial-gradient(40% 35% at 50% 110%, rgba(169, 139, 255, 0.12), transparent 60%);
+        pointer-events: none;
+        z-index: -1;
+      }
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(70% 60% at 50% 0%, #000 20%, transparent 80%);
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+      /* nav */
+      nav {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 22px 0;
+      }
+      .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+      .logo .mark {
+        width: 26px; height: 26px; border-radius: 8px;
+        background: conic-gradient(from 210deg, var(--blue), var(--violet), var(--emerald), var(--blue));
+        box-shadow: 0 0 18px rgba(91, 140, 255, 0.5);
+      }
+      .logo small { font-size: 10px; color: var(--faint); font-weight: 600; letter-spacing: 0.14em; }
+      .nav-links { display: flex; align-items: center; gap: 22px; font-size: 13px; color: var(--muted); }
+      .nav-links a { color: inherit; text-decoration: none; transition: 0.15s; }
+      .nav-links a:hover { color: var(--text); }
+      .nav-pill {
+        font-size: 11.5px; color: #bfe9d6;
+        border: 1px solid rgba(53, 211, 154, 0.35);
+        background: rgba(53, 211, 154, 0.1);
+        padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+      }
+
+      /* hero */
+      .hero { text-align: center; padding: 54px 0 34px; }
+      .eyebrow {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: 11.5px; color: #b9c8ee;
+        border: 1px solid var(--line); background: rgba(255,255,255,0.03);
+        padding: 6px 13px; border-radius: 999px; margin-bottom: 22px;
+      }
+      .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+      h1 {
+        font-size: clamp(32px, 5vw, 58px);
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        font-weight: 800;
+        background: linear-gradient(180deg, #ffffff, #b9c7ea 70%, #8fa0c9);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      h1 em {
+        font-style: normal;
+        background: linear-gradient(100deg, var(--blue), var(--violet) 45%, var(--emerald));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .lede { max-width: 640px; margin: 20px auto 0; font-size: 15px; line-height: 1.8; color: var(--muted); }
+      .cta-row { display: flex; gap: 12px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        font: inherit; font-size: 13.5px; font-weight: 600;
+        padding: 11px 20px; border-radius: 11px; cursor: pointer; text-decoration: none;
+        border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: var(--text);
+        transition: 0.18s;
+      }
+      .btn:hover { transform: translateY(-1px); background: rgba(255,255,255,0.08); }
+      .btn.primary {
+        background: linear-gradient(135deg, #6b98ff, #5069e6); border-color: transparent; color: #fff;
+        box-shadow: 0 10px 28px rgba(80, 105, 230, 0.4);
+      }
+      .btn.primary:hover { filter: brightness(1.08); }
+
+      /* demo */
+      .demo { position: relative; margin: 30px auto 10px; max-width: 1180px; }
+      .desk {
+        position: relative;
+        height: 760px;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background:
+          radial-gradient(120% 80% at 100% 0%, rgba(91,140,255,0.1), transparent 55%),
+          linear-gradient(180deg, rgba(17,23,37,0.92), rgba(9,12,20,0.96));
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.06);
+        overflow: hidden;
+      }
+      .desk-bar {
+        height: 38px; display: flex; align-items: center; gap: 7px;
+        padding: 0 16px; border-bottom: 1px solid var(--line);
+        background: rgba(255,255,255,0.02);
+      }
+      .dot { width: 10px; height: 10px; border-radius: 50%; }
+      .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+      .desk-title { margin-left: 10px; font-size: 11.5px; color: var(--faint); }
+
+      .chat {
+        position: absolute; left: 24px; top: 60px; bottom: 24px; width: 640px;
+        border-radius: 16px; border: 1px solid var(--line);
+        background: linear-gradient(180deg, #121826, #0d121d);
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      .chat-head { display: flex; align-items: center; gap: 11px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+      .avatar {
+        width: 34px; height: 34px; border-radius: 50%;
+        background: conic-gradient(from 200deg, #f5a623, #e94c89, #7a5cff, #f5a623);
+      }
+      .chat-name { font-size: 13px; font-weight: 600; }
+      .chat-sub { font-size: 10.5px; color: var(--emerald); margin-top: 1px; }
+      .chat-body { flex: 1; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+      .msg { max-width: 74%; padding: 9px 13px; border-radius: 14px; font-size: 12.5px; line-height: 1.55; }
+      .msg.them { align-self: flex-start; background: #1c2436; border-bottom-left-radius: 5px; color: #dfe6f7; }
+      .msg.me { align-self: flex-end; background: linear-gradient(135deg, #3d63e0, #3550c0); border-bottom-right-radius: 5px; color: #fff; }
+      .chat-input { margin: 0 14px 14px; height: 40px; border-radius: 11px; border: 1px solid var(--line); display: flex; align-items: center; padding: 0 14px; font-size: 12px; color: var(--faint); }
+
+      .overlay-frame {
+        position: absolute; right: 28px; top: 66px;
+        width: 424px; height: 650px;
+        border: 0; background: transparent;
+      }
+
+      .demo-note { text-align: center; font-size: 11.5px; color: var(--faint); margin-top: 12px; }
+
+      /* features */
+      .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 64px 0 10px; }
+      .feature {
+        border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+      }
+      .feature .ic {
+        width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+        font-size: 15px; margin-bottom: 14px;
+        background: rgba(91,140,255,0.14); color: #a9c3ff; border: 1px solid rgba(91,140,255,0.25);
+      }
+      .feature:nth-child(2) .ic { background: rgba(255,184,77,0.13); color: #ffd39a; border-color: rgba(255,184,77,0.28); }
+      .feature:nth-child(3) .ic { background: rgba(53,211,154,0.12); color: #9ff0cf; border-color: rgba(53,211,154,0.26); }
+      .feature h3 { font-size: 14.5px; margin-bottom: 7px; }
+      .feature p { font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+
+      /* steps */
+      .steps-wrap { margin: 60px 0; }
+      .section-title { text-align: center; font-size: 24px; letter-spacing: -0.02em; margin-bottom: 8px; }
+      .section-sub { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 30px; }
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .step { border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: var(--panel); position: relative; }
+      .step .num { font-size: 12px; font-weight: 700; color: var(--blue); letter-spacing: 0.1em; }
+      .step h3 { font-size: 15px; margin: 10px 0 7px; }
+      .step p { font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+      .step code, .cmd code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 5px; color: #cfe0ff; }
+
+      /* footer */
+      .footer-cta {
+        text-align: center; border: 1px solid var(--line); border-radius: 20px;
+        padding: 38px 24px; margin-bottom: 40px;
+        background: radial-gradient(90% 120% at 50% 0%, rgba(91,140,255,0.14), transparent 60%), rgba(255,255,255,0.02);
+      }
+      .footer-cta h2 { font-size: 22px; margin-bottom: 8px; }
+      .footer-cta p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+      .cmd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #bcd0ff; background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: inline-block; }
+      footer { text-align: center; font-size: 11px; color: var(--faint); padding-bottom: 30px; }
+
+      @media (max-width: 980px) {
+        .features, .steps { grid-template-columns: 1fr; }
+        .desk { height: auto; padding-bottom: 20px; }
+        .chat { position: relative; left: auto; top: auto; bottom: auto; width: auto; margin: 20px; height: 420px; }
+        .overlay-frame { position: relative; right: auto; top: auto; display: block; margin: 0 auto; width: 100%; max-width: 424px; height: 650px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <div class="logo">
+          <span class="mark"></span>
+          <span>话术顾问 <small>SMMA COPILOT</small></span>
+        </div>
+        <div class="nav-links">
+          <a href="#demo">演示</a>
+          <a href="#how">工作原理</a>
+          <a href="/src/renderer/control/index.html">控制台</a>
+          <span class="nav-pill">本地运行 · 不上传对话</span>
+        </div>
+      </nav>
+
+      <header class="hero">
+        <div class="eyebrow"><i></i>Electron 桌面悬浮窗 · Windows / macOS</div>
+        <h1>聊天窗口上方，<br />永远有一句<em>该说的话</em>。</h1>
+        <p class="lede">
+          它读取屏幕里的对话，判断客户处在哪个销售阶段、卡在什么异议上，
+          然后把 3 条可直接复制发送的话术推到你面前。默认纯本地运行，只有你主动开启 AI 时才联网。
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="/src/renderer/control/index.html">打开控制台演示 →</a>
+          <a class="btn" href="https://github.com/" target="_blank" rel="noopener">查看源码</a>
+        </div>
+      </header>
+    </div>
+
+    <div class="wrap demo" id="demo">
+      <div class="desk">
+        <div class="desk-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="desk-title">桌面实景演示 · 悬浮窗浮在聊天窗口之上</span>
+        </div>
+        <div class="chat">
+          <div class="chat-head">
+            <div class="avatar"></div>
+            <div>
+              <div class="chat-name">王医生 · 本地牙科</div>
+              <div class="chat-sub">在线 · 来自 Instagram 私信</div>
+            </div>
+          </div>
+          <div class="chat-body">
+            <div class="msg them">你好，在吗？我是做本地牙科诊所的</div>
+            <div class="msg me">你好呀，看到你在做牙科，冒昧问下：现在主要靠什么渠道来客户？</div>
+            <div class="msg them">主要靠老客户介绍，偶尔投点广告，但最近越来越贵了</div>
+            <div class="msg them">太贵了，而且我最近也特别忙，没时间弄这些</div>
+            <div class="msg them">你们这个怎么保证效果？会不会是骗子</div>
+          </div>
+          <div class="chat-input">输入消息…</div>
+        </div>
+        <iframe class="overlay-frame" src="/src/renderer/overlay/index.html" title="话术顾问悬浮窗演示"></iframe>
+      </div>
+      <p class="demo-note">↑ 右侧悬浮窗是真实运行的界面（演示数据自动循环）。点「复制」可直接取用话术。</p>
+    </div>
+
+    <div class="wrap">
+      <section class="features">
+        <div class="feature">
+          <div class="ic">◉</div>
+          <h3>读屏即用，不改工作流</h3>
+          <p>框选聊天区域即可。截图 → OCR → 理解，全程在你自己的电脑上完成，不用切窗口、不用复制粘贴。</p>
+        </div>
+        <div class="feature">
+          <div class="ic">◈</div>
+          <h3>阶段 + 异议，双引擎判断</h3>
+          <p>内置 8 个销售阶段与 6 类高频异议。识别到「太贵 / 没时间 / 再想想」时，优先给对应拆招。</p>
+        </div>
+        <div class="feature">
+          <div class="ic">◇</div>
+          <h3>本地优先，AI 可选</h3>
+          <p>默认使用话术知识库，离线可用。想更灵活时接入任意 OpenAI 兼容模型，失败自动回退。</p>
+        </div>
+      </section>
+
+      <section class="steps-wrap" id="how">
+        <h2 class="section-title">三步开始</h2>
+        <p class="section-sub">不需要懂技术，装好就能用。</p>
+        <div class="steps">
+          <div class="step">
+            <div class="num">STEP 01</div>
+            <h3>框选聊天窗口</h3>
+            <p>打开控制台，点「选择识别区域」，拖动框住聊天内容区域。悬浮窗会自动出现在屏幕右侧。</p>
+          </div>
+          <div class="step">
+            <div class="num">STEP 02</div>
+            <h3>开始实时识别</h3>
+            <p>点「开始实时识别」，或按 <code>Ctrl+Alt+S</code>。它会每隔约 1.5 秒读取一次对话。</p>
+          </div>
+          <div class="step">
+            <div class="num">STEP 03</div>
+            <h3>复制、发送、推进</h3>
+            <p>在悬浮窗里挑一条最顺的，点「复制」直接粘贴发送。讲完一单，它会自动切到下一阶段。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="footer-cta">
+        <h2>把你的话术，变成随时在线的副驾</h2>
+        <p>在项目目录运行下面命令即可启动桌面应用（需 Node 20+）：</p>
+        <div class="cmd">npm install&nbsp;&nbsp;&&nbsp;&nbsp;npm start</div>
+        <div style="margin-top:18px">
+          <a class="btn primary" href="/src/renderer/control/index.html">先看看控制台界面 →</a>
+        </div>
+      </section>
+
+      <footer>SMMA 悬浮话术顾问 · 本地优先 · 你的对话只在你自己的电脑上处理</footer>
+    </div>
+  </body>
+</html>

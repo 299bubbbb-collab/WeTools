@@ -1,0 +1,37 @@
+appId: com.smma.cvfloat
+productName: SMMA悬浮话术顾问
+copyright: Copyright © 2026
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - src/**/*
+  - package.json
+
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 话术顾问
+
+mac:
+  target: [dmg]
+  category: public.app-category.productivity
+
+linux:
+  target: [AppImage]
+  category: Utility

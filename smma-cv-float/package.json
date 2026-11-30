@@ -1,0 +1,22 @@
+{
+  "name": "smma-cv-float",
+  "productName": "SMMA 悬浮话术顾问",
+  "version": "0.1.0",
+  "description": "桌面悬浮窗：读屏识别会话内容，实时推荐销售话术（SMMA / DM 销售场景）",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test tests/engine.test.js",
+    "preview": "node scripts/preview-server.js",
+    "dist:win": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "keywords": ["electron", "overlay", "ocr", "sales", "smma"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}
