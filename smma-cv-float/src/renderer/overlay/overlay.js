@@ -63,15 +63,15 @@
     var list = (a && a.replies) || []
     lastReplies = list
     if (!list.length) {
-      variants.innerHTML = '<div class="reply" style="border-left-color:#94a3b8"><div class="text">还没有话术。粘贴聊天截图，或双击圆环手动生成。</div></div>'
+      variants.innerHTML = '<div class="reply" style="--c:#94a3b8"><div class="text">还没有话术。粘贴聊天截图，或双击圆环手动生成。</div></div>'
       return
     }
     variants.innerHTML = list.map(function (r, i) {
-      return '<div class="reply" data-idx="' + i + '" style="border-left-color:' + r.color + '">' +
-        '<span class="tone" style="color:' + r.color + '">' + escapeHtml(r.name) + '</span>' +
+      return '<div class="reply" data-idx="' + i + '" style="--c:' + r.color + '">' +
+        '<div class="rep-head"><span class="tone">' + escapeHtml(r.name) + '</span><span class="copy-tip">点击复制</span></div>' +
         '<div class="text">' + escapeHtml(r.text) + '</div>' +
-        (r.cost ? '<div class="cost">代价：' + escapeHtml(r.cost) + '</div>' : '') +
-        '<div class="meta">' + escapeHtml(r.reason || '') + (r.risk ? ' · 风险：' + escapeHtml(r.risk) : '') + '</div>' +
+        (r.cost ? '<div class="cost">代价 · ' + escapeHtml(r.cost) + '</div>' : '') +
+        '<div class="meta">' + escapeHtml(r.reason || '') + (r.risk ? '<span class="risk">风险 · ' + escapeHtml(r.risk) + '</span>' : '') + '</div>' +
         '</div>'
     }).join('')
   }
@@ -91,9 +91,9 @@
     var curId = currentIdentity()
     var curSc = currentScenario() || 'normal'
     idDots.innerHTML = ids.map(function (x) { return dotHtml(x, curId, 'identity') }).join('') +
-      '<span class="dot" data-kind="add-identity" title="新增身份" style="background:#cbd5e1;display:flex;align-items:center;justify-content:center;color:#475569;font-size:14px;line-height:1">+</span>'
+      '<span class="dot plus" data-kind="add-identity" title="新增身份">+</span>'
     scenes.innerHTML = scs.map(function (x) { return dotHtml(x, curSc, 'scenario') }).join('') +
-      '<span class="dot" data-kind="add-scenario" title="新增场景" style="background:#cbd5e1;display:flex;align-items:center;justify-content:center;color:#475569;font-size:14px;line-height:1">+</span>'
+      '<span class="dot plus" data-kind="add-scenario" title="新增场景">+</span>'
   }
 
   function applyState(s) {
@@ -112,7 +112,7 @@
   function expand() {
     root.classList.add('expanded')
     root.classList.remove('ring-mode')
-    smma.resizeOverlay({ width: 400, height: 520 })
+    smma.resizeOverlay({ width: 404, height: 580 })
   }
 
   function collapse() {
@@ -131,7 +131,7 @@
       ? '使用你改写的摘要（清空则恢复自动摘要）'
       : '上下文摘要（可直接改，改完会覆盖自动摘要）'
     draftInput.value = (state && state.last && state.last.draft) || ''
-    smma.resizeOverlay({ width: 400, height: 640 })
+    smma.resizeOverlay({ width: 404, height: 720 })
     smma.openEditor()
   }
 
@@ -152,6 +152,8 @@
   })
 
   document.getElementById('btnCollapse').addEventListener('click', collapse)
+  panelSummary.title = '点击编辑上下文'
+  panelSummary.addEventListener('click', enterEditor)
 
   variants.addEventListener('click', function (e) {
     var card = e.target.closest('.reply')
