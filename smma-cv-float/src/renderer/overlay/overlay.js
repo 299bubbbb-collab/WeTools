@@ -46,8 +46,8 @@
     var w = window.innerWidth || 420
     var h = window.innerHeight || 660
     return {
-      x: Math.max(4, Math.min(p.x, w - 60)),
-      y: Math.max(4, Math.min(p.y, h - 60))
+      x: Math.max(4, Math.min(p.x, w - 48)),
+      y: Math.max(4, Math.min(p.y, h - 48))
     }
   }
   function applyPreviewPos() {
@@ -71,7 +71,7 @@
     if (!isPreview) return
     var x = previewPos.x
     var w = window.innerWidth || 420
-    root.classList.toggle('panel-left', x + 68 + 310 > w - 6)
+    root.classList.toggle('panel-left', x + 56 + 310 > w - 6)
   }
   function beginDrag(e, electronOnly) {
     if (e.button !== 0) return
@@ -235,12 +235,27 @@
     }).join('') + '<button class="adddot" data-kind="scenario" title="新增场景">+</button>'
   }
 
+  var lastReplySig = ''
+  function replySig(list) {
+    return (list || []).map(function (r) { return r.text }).join('\u0001')
+  }
+  function setRingDot(color) {
+    var core = document.getElementById('ringCore')
+    if (core) core.style.background = color || 'transparent'
+  }
+
   function applyState(s) {
     state = s
     renderSummary()
+    var sig = replySig(s && s.analysis && s.analysis.replies)
+    if (sig !== lastReplySig) {
+      lastReplySig = sig
+      setRingDot('')
+    }
     renderReplies()
     renderDots()
     setBusy(false)
+    ring.classList.toggle('active', !!(s && s.running))
     if (s && s.last && document.activeElement !== draftInput) draftInput.value = s.last.draft || ''
   }
 
@@ -261,7 +276,7 @@
     root.classList.add('ring-mode')
     editor.hidden = true
     setPreviewSize('ring')
-    resize(84, 84)
+    resize(72, 72)
     if (smma.backToRing) smma.backToRing()
   }
   function enterEditor() {
@@ -329,6 +344,7 @@
     if (!r) return
     if (smma.copy) smma.copy(r.text)
     else if (navigator.clipboard) navigator.clipboard.writeText(r.text).catch(function () {})
+    setRingDot(r.color || '#1D9E75')
     toast('已复制 · 未发送')
   }
   variants.addEventListener('click', function (e) { if (e.target.closest('.vrow')) copyReply(e.target) })
