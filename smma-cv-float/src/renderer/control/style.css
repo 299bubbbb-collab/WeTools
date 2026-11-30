@@ -1,0 +1,65 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+header .brand { font-size: 15px; font-weight: 600; }
+header .ver { font-size: 11px; color: #94a3b8; font-weight: 400; margin-left: 6px; }
+header .status {
+  font-size: 12px; padding: 4px 12px; border-radius: 999px;
+  background: rgba(148,163,184,0.25); color: #cbd5e1;
+}
+header .status.on { background: rgba(52,211,153,0.2); color: #6ee7b7; }
+header .status.err { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+main {
+  padding: 16px 20px 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+  border: 1px solid rgba(148,163,184,0.2);
+}
+.card:nth-child(4) { grid-column: 1 / -1; }
+h3 { margin: 0 0 8px; font-size: 13px; color: #0f172a; }
+.hint { margin: 0 0 10px; font-size: 11px; color: #64748b; line-height: 1.6; }
+label { display: block; font-size: 11px; color: #475569; margin-bottom: 8px; }
+label input {
+  display: block; width: 100%; margin-top: 3px;
+  border: 1px solid rgba(148,163,184,0.5); border-radius: 8px;
+  padding: 7px 9px; font-size: 12px; outline: none; font-family: inherit;
+}
+label input:focus { border-color: #378ADD; }
+.row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.row.small { font-size: 11px; color: #64748b; }
+button {
+  border: none; border-radius: 8px; padding: 8px 14px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+button.primary { background: #378ADD; color: #fff; }
+button.ghost { background: #e2e8f0; color: #334155; }
+button:hover { filter: brightness(1.04); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #475569; }
+.logs {
+  height: 150px; overflow: auto; background: #0f172a; color: #cbd5e1;
+  border-radius: 8px; padding: 10px; font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px; line-height: 1.7;
+}
+.logs .err { color: #fca5a5; }
+.logs .warn { color: #fcd34d; }

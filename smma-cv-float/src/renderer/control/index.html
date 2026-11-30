@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMMA 悬浮话术顾问 · 控制台</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">SMMA 悬浮话术顾问 <span class="ver" id="ver"></span></div>
+    <div class="status" id="statusPill">未启动</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h3>识别区域</h3>
+      <p class="hint">框选微信/WeLink 的聊天区。可以框整个窗口（含左侧列表），程序会自动只保留右侧聊天气泡。</p>
+      <div class="row">
+        <span id="regionText" class="mono">未选择</span>
+        <button id="btnRegion" class="primary">框选区域</button>
+      </div>
+      <div class="row">
+        <button id="btnStart" class="primary">开始识别</button>
+        <button id="btnStop" class="ghost">停止</button>
+        <button id="btnOverlay" class="ghost">显示浮窗</button>
+      </div>
+      <div class="row small">
+        <span>OCR：<b id="ocrProvider">检测中…</b></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>大模型（可选）</h3>
+      <p class="hint">留空则只用内置规则引擎。填 OpenAI 兼容地址后，会用模型生成再经同一套校验。</p>
+      <label>Base URL<input id="baseUrl" placeholder="https://api.openai.com/v1" /></label>
+      <label>模型<input id="modelName" placeholder="gpt-4o-mini" /></label>
+      <label>API Key<input id="apiKey" type="password" placeholder="sk-..." /></label>
+      <div class="row">
+        <button id="btnTestModel" class="ghost">测试连通</button>
+        <span id="modelResult" class="mono small"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>个性化</h3>
+      <label>你的称呼 / 店名（可选）<input id="varsName" placeholder="例：王医生 / 老王口腔" /></label>
+      <label>行业（可选）<input id="varsIndustry" placeholder="例：牙科诊所" /></label>
+      <div class="row"><button id="btnSaveVars" class="primary">保存</button></div>
+    </section>
+
+    <section class="card">
+      <h3>日志</h3>
+      <div id="logs" class="logs"></div>
+    </section>
+  </main>
+
+  <script src="./control.js"></script>
+</body>
+</html>

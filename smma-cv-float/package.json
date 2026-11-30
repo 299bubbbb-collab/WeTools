@@ -1,0 +1,22 @@
+{
+  "name": "smma-cv-float",
+  "version": "1.0.0",
+  "description": "SMMA 悬浮话术顾问：读取聊天截图，识别上下文，给出三版话术（不自动发送）",
+  "main": "src/main/index.js",
+  "scripts": {
+    "test": "node --test tests/engine.test.js",
+    "preview": "node scripts/preview-server.js",
+    "start": "electron ."
+  },
+  "keywords": [
+    "electron",
+    "ocr",
+    "chat",
+    "assistant"
+  ],
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

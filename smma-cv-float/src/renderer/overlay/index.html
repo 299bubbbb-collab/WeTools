@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>话术顾问</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="root" class="ring-mode">
+    <div id="ringWrap" title="悬停预览，单击展开，双击编辑">
+      <div id="ring"><div id="ringCore">话术</div></div>
+    </div>
+
+    <div id="panel">
+      <div id="dragHead">
+        <span id="panelDot"></span>
+        <span id="panelSummary">正等你粘贴聊天截图…</span>
+        <button id="btnCollapse" title="收起">×</button>
+      </div>
+
+      <div id="variants"></div>
+      <div id="panelHint"></div>
+
+      <div id="editor">
+        <div id="ctxStatus">上下文摘要（可直接改，改完会覆盖自动摘要）</div>
+        <textarea id="ctxText" placeholder="例：他其实在等一个更低的价格，先说清回本逻辑。"></textarea>
+
+        <div class="row-label">对方身份</div>
+        <div id="idDots" class="dots"></div>
+        <div class="row-label">沟通场景</div>
+        <div id="scenes" class="dots"></div>
+
+        <input id="draft" placeholder="你想表达的重点（可选，例如：催一下方案进度）" />
+        <div class="btns">
+          <button id="btnRun">生成三版</button>
+          <button id="btnReread">重读屏幕</button>
+          <button id="btnPaste">粘贴截图</button>
+        </div>
+        <div id="edHint"></div>
+      </div>
+
+      <div id="toast"></div>
+    </div>
+  </div>
+
+  <script src="../../shared/engine.js"></script>
+  <script src="../mock-host.js"></script>
+  <script src="./overlay.js"></script>
+</body>
+</html>
