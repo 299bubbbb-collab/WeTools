@@ -269,3 +269,31 @@ test('角色按气泡中心判定：窗格变窄后右对齐气泡仍判为我',
   assert.equal(find('对方说的一句话').role, 'them')
   assert.equal(find('我回复的一句话').role, 'me')
 })
+
+test('WeLink 单屏实测：已读/未读/时间戳工号、底部草稿都被剔除', function () {
+  var blocks = [
+    b('于紫英 00046759', 60, 20, 200),
+    b('报告的通知 收到两份资料', 140, 200, 300),
+    b('已读', 800, 240, 40),
+    b('马少明 00117329 2026-11-30 09:46', 640, 265, 260),
+    b('别的没有什么更新', 660, 300, 200),
+    b('已读', 800, 330, 40),
+    b('于紫英 00046759 2026-11-30 09:46', 100, 380, 300),
+    b('我把我自己更新的表发给姚部了', 100, 410, 340),
+    b('就这样吧', 100, 450, 120),
+    b('马少明 00117329 2026-11-30 09:46', 640, 480, 260),
+    b('ok', 800, 500, 50),
+    b('未读', 800, 540, 40),
+    b('姐 我有个问题 一笔回款可以被分成好多分配单 大部分情况下 这笔回款是不是指向', 60, 750, 500),
+    b('发送', 800, 810, 60)
+  ]
+  var ext = Engine.extractConversation(blocks, { width: 940, height: 860 })
+  var tx = textsOf(ext)
+  var find = function (kw) { return ext.messages.find(function (m) { return m.text.indexOf(kw) >= 0 }) }
+  assert.equal(ext.layout, 'single')
+  assert.equal(find('收到两份资料').role, 'them')
+  assert.equal(find('别的没有什么更新').role, 'me')
+  assert.equal(find('我把我自己').role, 'them')
+  assert.equal(find('ok').role, 'me')
+  assert.ok(!tx.some(function (t) { return /已读|未读|009|发送|一笔回款/.test(t) }))
+})

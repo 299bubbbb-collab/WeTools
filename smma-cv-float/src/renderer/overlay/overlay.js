@@ -30,9 +30,12 @@
   var suppressClick = false
   var ctxDirty = false
   var busy = false
+  var lastMessages = null
 
   var isPreview = smma.windowType === 'preview' || !window.smma
   if (isPreview) document.body.classList.add('preview')
+
+  var PALETTE = ['#378ADD', '#1D9E75', '#BA7517', '#D85A30', '#7F77DD', '#888780']
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -54,6 +57,12 @@
     var b2 = document.getElementById('btnRun2')
     if (b1) b1.disabled = busy
     if (b2) b2.disabled = busy
+  }
+  function setStatus(kind, text) {
+    panelDot.style.background = kind === 'ok' ? 'var(--green)'
+      : kind === 'err' ? 'var(--coral)'
+        : kind === 'busy' ? 'var(--orange)' : 'var(--faint)'
+    if (text != null) panelHint.textContent = text
   }
   function currentIdentity() {
     return (state && state.last && state.last.identity) ||
@@ -113,23 +122,18 @@
 
   function renderDots() {
     if (!config || !Engine) return
-    var ids = Engine.IDENTITIES.concat((config.customIdentities || []).map(function (x) {
-      return { id: x.id, name: x.name, color: x.color || '#888780' }
-    }))
-    var scs = Engine.SCENARIOS.filter(function (x) { return !x.hidden })
-      .concat((config.customScenarios || []).map(function (x) {
-        return { id: x.id, name: x.name, color: x.color || '#888780' }
-      }))
+    var ids = Engine.IDENTITIES.concat(config.customIdentities || [])
+    var scs = Engine.SCENARIOS.filter(function (x) { return !x.hidden }).concat(config.customScenarios || [])
     var curId = currentIdentity()
     var curSc = currentScenario()
-    idDots.innerHTML = ids.map(function (x) {
+    idDots.innerHTML = ids.map(function (x, i) {
       return '<span class="idot' + (x.id === curId ? ' sel' : '') + '" data-id="' + esc(x.id) +
-        '" title="' + esc(x.name) + '" style="background:' + x.color + '"></span>'
-    }).join('')
-    scenes.innerHTML = scs.map(function (x) {
+        '" title="' + esc(x.name) + '" style="background:' + PALETTE[i % PALETTE.length] + '"></span>'
+    }).join('') + '<button class="adddot" data-kind="identity" title="新增身份">+</button>'
+    scenes.innerHTML = scs.map(function (x, i) {
       return '<span class="sdot' + (x.id === curSc ? ' sel' : '') + '" data-id="' + esc(x.id) +
-        '" title="' + esc(x.name) + '" style="background:' + x.color + '"></span>'
-    }).join('')
+        '" title="' + esc(x.name) + '" style="background:' + PALETTE[i % PALETTE.length] + '"></span>'
+    }).join('') + '<button class="adddot" data-kind="scenario" title="新增场景">+</button>'
   }
 
   function applyState(s) {
@@ -217,6 +221,37 @@
   variants.addEventListener('click', function (e) { if (e.target.closest('.vrow')) copyReply(e.target) })
   repliesEl.addEventListener('click', function (e) { if (e.target.closest('.rrow')) copyReply(e.target) })
 
+  function addCustom(kind) {
+    var wrap = kind === 'identity' ? idDots : scenes
+    if (!wrap || wrap.querySelector('.dotinput')) return
+    var input = document.createElement('input')
+    input.className = 'dotinput'
+    input.placeholder = kind === 'identity' ? '新身份' : '新场景'
+    wrap.appendChild(input)
+    input.focus()
+    function commit() {
+      var name = (input.value || '').trim()
+      if (!name) { input.remove(); return }
+      var tag = { id: 'c_' + Date.now().toString(36), name: name, color: '#888780' }
+      var patch = {}
+      if (kind === 'identity') patch.customIdentities = (config.customIdentities || []).concat([tag])
+      else patch.customScenarios = (config.customScenarios || []).concat([tag])
+      if (input.parentNode) input.remove()
+      if (!smma.patchConfig) return
+      smma.patchConfig(patch).then(function (c) {
+        config = c
+        renderDots()
+        regenerate(kind === 'identity' ? { identity: tag.id } : { scenario: tag.id })
+        toast('已添加自定义' + (kind === 'identity' ? '身份' : '场景') + '「' + name + '」')
+      })
+    }
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); commit() }
+      else if (ev.key === 'Escape') input.remove()
+    })
+    input.addEventListener('blur', function () { setTimeout(function () { if (input.parentNode) input.remove() }, 140) })
+  }
+
   function regenerate(extra) {
     if (!smma.analyze) return
     var payload = Object.assign({
@@ -225,6 +260,23 @@
       draft: draftInput.value,
       contextText: ctxDirty ? ctxValue() : ''
     }, extra || {})
+    // 乐观更新：先用本地规则立即出结果，再等后台（模型）覆盖，切换不卡
+    if (Engine && Engine.recommend && (lastMessages || payload.contextText)) {
+      try {
+        var local = Engine.recommend({
+          identity: payload.identity,
+          scenario: payload.scenario,
+          draft: payload.draft,
+          contextText: payload.contextText,
+          messages: lastMessages || undefined
+        })
+        applyState({
+          analysis: local,
+          last: { identity: payload.identity, scenario: payload.scenario, draft: payload.draft },
+          error: null
+        })
+      } catch (e) {}
+    }
     setBusy(true)
     edHint.textContent = '生成中…'
     smma.analyze(payload).then(function (s) {
@@ -238,11 +290,15 @@
   }
 
   idDots.addEventListener('click', function (e) {
+    var add = e.target.closest('.adddot')
+    if (add) { addCustom('identity'); return }
     var d = e.target.closest('.idot')
     if (!d) return
     regenerate({ identity: d.getAttribute('data-id') })
   })
   scenes.addEventListener('click', function (e) {
+    var add = e.target.closest('.adddot')
+    if (add) { addCustom('scenario'); return }
     var d = e.target.closest('.sdot')
     if (!d) return
     regenerate({ scenario: d.getAttribute('data-id') })
@@ -257,19 +313,24 @@
   function readScreen() {
     if (!smma.readScreenOnce) return
     setBusy(true)
+    setStatus('busy', '正在读取屏幕…')
     edHint.textContent = '正在读取屏幕…'
     smma.readScreenOnce().then(function (r) {
       var count = (r && r.messages && r.messages.length) ? r.messages.length : (r && r.lines ? r.lines.length : 0)
       if (!count) throw new Error('没识别到对话')
+      lastMessages = (r && r.messages) || null
+      setStatus('busy', '识别到 ' + count + ' 条 · 生成中…')
       edHint.textContent = '识别到 ' + count + ' 条 · 生成中…'
       return smma.analyze(Object.assign({ contextText: '' }, r.messages ? { messages: r.messages } : { text: r.text }))
     }).then(function (s) {
       ctxDirty = false
       applyState(s)
-      edHint.textContent = '点行复制 · 永不自动发送'
+      setStatus('ok', '已根据屏幕生成三版')
+      edHint.textContent = '已根据屏幕生成三版'
       toast('已根据屏幕生成三版')
     }).catch(function (err) {
       setBusy(false)
+      setStatus('err', '读取失败：' + (err && err.message ? err.message : err))
       edHint.textContent = '读取失败：' + (err && err.message ? err.message : err)
     })
   }
@@ -279,20 +340,25 @@
   function pasteImage() {
     if (!smma.readClipboardImage) return
     setBusy(true)
-    edHint.textContent = '正在识别截图…'
+    setStatus('busy', '截图已收到 · 识别中…')
+    edHint.textContent = '截图已收到 · 识别中…'
+    toast('截图已收到，识别中…')
     smma.readClipboardImage().then(function (r) {
       var count = (r && r.messages && r.messages.length) ? r.messages.length : (r && r.lines ? r.lines.length : 0)
       if (!count) throw new Error('截图里没识别到对话')
+      lastMessages = (r && r.messages) || null
+      setStatus('busy', '识别到 ' + count + ' 条 · 生成中…')
       edHint.textContent = '识别到 ' + count + ' 条 · 生成中…'
       return smma.analyze(Object.assign({ contextText: '' }, r.messages ? { messages: r.messages } : { text: r.text })).then(function (s) {
         ctxDirty = false
         applyState(s)
-        edHint.textContent = '点行复制 · 永不自动发送'
-        if (r.dropped) toast('已自动过滤 ' + r.dropped + ' 行噪音')
-        else toast('已根据截图生成三版')
+        setStatus('ok', '已识别 ' + count + ' 条 · 已生成三版')
+        edHint.textContent = '已识别 ' + count + ' 条，已生成三版'
+        toast('已识别 ' + count + ' 条，已生成三版')
       })
     }).catch(function (err) {
       setBusy(false)
+      setStatus('err', '粘贴失败：' + (err && err.message ? err.message : err))
       edHint.textContent = '粘贴失败：' + (err && err.message ? err.message : err)
     })
   }

@@ -103,7 +103,7 @@
 
   function fill(text, vars) {
     return String(text || '').replace(/\{(\w+)\}/g, function (m, key) {
-      return vars && vars[key] != null && vars[key] !== '' ? String(vars[key]) : m
+      return vars && vars[key] != null ? String(vars[key]) : m
     })
   }
 
@@ -558,7 +558,7 @@
   function defaultWho(identity, vars) {
     if (vars && vars.name) return vars.name
     if (identity === 'boss') return '领导'
-    if (identity === 'client') return ''
+    if (identity === 'client') return '您'
     if (identity === 'family' || identity === 'friend') return '你'
     return '您'
   }

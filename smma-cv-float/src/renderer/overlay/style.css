@@ -139,9 +139,25 @@ input { font-family: inherit; }
 }
 .ed-head { display: flex; align-items: center; gap: 8px; flex: none; padding-bottom: 2px; cursor: grab; }
 .ed-head:active { cursor: grabbing; }
-.dots { display: flex; gap: 8px; align-items: center; }
-.idot { width: 9px; height: 9px; border-radius: 50%; cursor: pointer; position: relative; }
-.idot.sel { outline: 1px solid var(--ink); outline-offset: 2px; }
+.dots { display: flex; gap: 10px; align-items: center; }
+.idot, .sdot {
+  width: 9px; height: 9px; border-radius: 50%;
+  cursor: pointer; position: relative; transition: transform .15s;
+}
+.idot:hover, .sdot:hover { transform: scale(1.2); }
+.idot.sel, .sdot.sel { outline: 1px solid var(--ink); outline-offset: 2px; }
+.adddot {
+  width: 15px; height: 15px; border-radius: 50%; padding: 0;
+  border: 1px dashed var(--line); background: transparent;
+  color: var(--faint); font-size: 11px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.adddot:hover { border-color: var(--muted); color: var(--ink-2); }
+.dotinput {
+  width: 66px; height: 18px; border: 1px solid var(--line);
+  border-radius: 9px; padding: 0 8px; font-size: 10.5px; outline: none;
+  color: var(--ink-2); background: #fff;
+}
 .ed-grip { flex: 1; height: 10px; }
 .icon { width: 22px; height: 22px; border-radius: 6px; font-size: 15px; line-height: 1; color: var(--faint); }
 .icon:hover { background: var(--soft); color: var(--ink-2); }
@@ -183,10 +199,7 @@ input { font-family: inherit; }
 .draft-row input { flex: 1; border: 0; outline: none; background: transparent; font-size: 12px; color: var(--ink-2); padding: 6px 0; user-select: text; }
 .draft-row input::placeholder { color: var(--faint); }
 
-.scenes { display: flex; gap: 12px; padding: 2px 3px; flex: none; }
-.sdot { width: 8px; height: 8px; border-radius: 50%; cursor: pointer; position: relative; transition: transform .15s; }
-.sdot:hover { transform: scale(1.25); }
-.sdot.sel { outline: 1px solid var(--ink); outline-offset: 2px; }
+.scenes { display: flex; gap: 10px; padding: 2px 3px; flex: none; align-items: center; }
 
 .replies { flex: 1; overflow-y: auto; display: flex; flex-direction: column; border-top: 1px solid var(--line-2); }
 .replies::-webkit-scrollbar { width: 3px; }
