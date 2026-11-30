@@ -187,7 +187,7 @@
     var out = []
     var seen = {}
     ;(lines || []).forEach(function (raw) {
-      var t = normalize(raw)
+      var t = normalize(raw && typeof raw === 'object' ? raw.text : raw)
       if (!t || t.length < 2 || seen[t]) return
       if (t.length > 300) t = t.slice(0, 300)
       seen[t] = true
@@ -200,6 +200,231 @@
     return (messages || []).map(function (m) {
       return typeof m === 'string' ? m : (m.role === 'me' ? '我：' : m.role === 'them' ? '对方：' : '') + m.text
     }).join('\n')
+  }
+
+  /* ---------------- 布局提取：从带坐标的 OCR 行还原真实对话 ---------------- */
+
+  // 已知 UI 噪音：时间戳、已读未读、搜索框、列表分组标题、导航项、新消息提示等
+  var NOISE_RES = [
+    /^\d{1,2}:\d{2}$/,                                  // 10:09
+    /^\d{4}[-/]\d{1,2}[-/]\d{1,2}\s+\d{1,2}:\d{2}/,     // 2026-11-30 09:46
+    /^(已读|未读|发送|搜索)$/,
+    /^搜索/,                                            // 搜索联系人…
+    /^\d+个置顶聊天$/,
+    /^\[图片\]$/,
+    /^\[\d+条\]/,
+    /^\d*条新消息$/,
+    /^(消息|会议|通讯录|业务|知识|电话|收藏|朋友圈|视频号|小程序|设置|我)$/
+  ]
+  // 发送者元信息：「马少明 00117329 2026-11-30 09:46」
+  var META_RE = /^[\u4e00-\u9fa5A-Za-z·\s]{1,14}\d{3,10}\s+\d{4}[-/]\d{1,2}/
+  // 纯姓名+工号标题：「于紫英 00046759」
+  var TITLE_ID_RE = /^[\u4e00-\u9fa5A-Za-z·\s]{1,14}\d{3,10}$/
+  // 顶部无标点短标题：「李权臻 徐工财务」
+  var TOP_TITLE_RE = /^[\u4e00-\u9fa5A-Za-z\s·]{2,16}$/
+
+  function median(nums) {
+    if (!nums || !nums.length) return 0
+    var s = nums.slice().sort(function (a, b) { return a - b })
+    var mid = Math.floor(s.length / 2)
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+  }
+
+  function dedupConsecutive(messages) {
+    var out = []
+    messages.forEach(function (m) {
+      var prev = out.length ? out[out.length - 1] : null
+      if (prev && prev.text === m.text) return
+      out.push(m)
+    })
+    return out
+  }
+
+  /**
+   * 从带坐标的 OCR 文本块还原对话消息。
+   * 自适应两种布局：
+   *  - split：左侧列表 + 右侧聊天 → 自动切到右半区，丢弃列表噪音
+   *  - single：只有聊天（独立窗口或只框了聊天区）
+   * 窗口大小变化也能工作：所有阈值用百分比。
+   *
+   * @param {Array<{text:string,x:number,y:number,w:number,h:number}|string>} blocks
+   * @param {{width?:number,height?:number}} [opts] 图片像素尺寸；缺省时从块坐标推断
+   * @returns {{messages:Array<{role:string,text:string}>,layout:string,pane:object|null,dropped:number}}
+   */
+  function extractConversation(blocks, opts) {
+    opts = opts || {}
+    var items = []
+    ;(blocks || []).forEach(function (b) {
+      var t = normalize(b && typeof b === 'object' ? b.text : b)
+      if (!t) return
+      if (b && typeof b === 'object' && typeof b.x === 'number' && typeof b.y === 'number') {
+        var w = typeof b.w === 'number' ? b.w : (typeof b.width === 'number' ? b.width : 1)
+        var h = typeof b.h === 'number' ? b.h : (typeof b.height === 'number' ? b.height : 1)
+        if (w < 1) w = 1
+        if (h < 1) h = 1
+        items.push({ text: t, x: b.x, y: b.y, w: w, h: h, cx: b.x + w / 2, x2: b.x + w, y2: b.y + h })
+      } else {
+        items.push({ text: t, x: null })
+      }
+    })
+
+    // 没有任何坐标 → 退化为纯文本解析
+    var withCoords = items.filter(function (i) { return i.x != null })
+    if (!withCoords.length) {
+      return {
+        messages: parseConversation(items.map(function (i) { return i.text })),
+        layout: 'unknown',
+        pane: null,
+        dropped: 0
+      }
+    }
+
+    var imgW = (typeof opts.width === 'number' && opts.width > 0)
+      ? opts.width
+      : Math.max.apply(null, withCoords.map(function (i) { return i.x2 }))
+    var imgH = (typeof opts.height === 'number' && opts.height > 0)
+      ? opts.height
+      : Math.max.apply(null, withCoords.map(function (i) { return i.y2 }))
+    if (imgW <= 0) imgW = 1
+    if (imgH <= 0) imgH = 1
+
+    // 1) 先做与布局无关的全局噪音过滤（时间戳、已读未读、发送、搜索、发送者元信息、标题等），
+    //    避免这些短行干扰后续的分屏判定与双边检查。
+    function isGlobalNoise(it) {
+      var t = it.text
+      for (var k = 0; k < NOISE_RES.length; k++) if (NOISE_RES[k].test(t)) return true
+      if (META_RE.test(t) && t.length < 42) return true
+      if (TITLE_ID_RE.test(t) && t.length < 22) return true
+      if (it.y < imgH * 0.07 && TOP_TITLE_RE.test(t)) return true // 顶部标题栏
+      return false
+    }
+    var clean = withCoords.filter(function (it) { return !isGlobalNoise(it) })
+    var droppedGlobal = withCoords.length - clean.length
+
+    // 2) 扫描候选分割线，判断是否存在「左列表 / 右聊天」分屏。
+    //    不能用「x 最大间隙」——聊天区内左气泡与右气泡之间也有大间隙，会误切。
+    //    判定条件：左侧是短而密、纵向跨度大的列表列；右侧是同时含左对齐(对方)与右对齐(我)实质文字的聊天区。
+    //    分割线优先落在列表与聊天之间的空隙（无文本跨越），避免切进列表列把预览文字混进聊天。
+    function detectSplit(items) {
+      // 候选分割线：每个文本块右边缘之后，外加 12%~55% 百分比网格兜底。
+      //   WeLink 列表约占 30%，微信两栏列表约占 46%，都要覆盖到。
+      var cands = []
+      var seen = {}
+      function add(x) {
+        if (x < imgW * 0.12 || x > imgW * 0.55) return
+        var k = Math.round(x)
+        if (seen[k]) return
+        seen[k] = true
+        cands.push(x)
+      }
+      items.forEach(function (it) { add(it.x2 + 1) })
+      for (var p = 12; p <= 55; p += 1) add(imgW * p / 100)
+      cands.sort(function (a, b) { return a - b })
+
+      var bestClean = 0
+      var bestAny = 0
+      cands.forEach(function (x0) {
+        var left = items.filter(function (it) { return it.x2 <= x0 })
+        var right = items.filter(function (it) { return it.x >= x0 })
+        var straddle = items.filter(function (it) { return it.x < x0 && it.x2 > x0 }).length
+        if (left.length < 4 || right.length < 4) return
+        if (straddle > 2) return // 分割线应落在空隙里，允许少量 OCR 边缘溢出
+        var avgLen = left.reduce(function (s, it) { return s + it.text.length }, 0) / left.length
+        if (avgLen > 22) return
+        var ys = left.map(function (it) { return it.y }).sort(function (a, b) { return a - b })
+        if (ys[ys.length - 1] - ys[0] < imgH * 0.30) return // 列表应纵向延伸
+        var rcLeft = Infinity, rcRight = 0
+        right.forEach(function (it) { rcLeft = Math.min(rcLeft, it.x); rcRight = Math.max(rcRight, it.x2) })
+        var rcW = rcRight - rcLeft
+        if (rcW <= 0) return
+        var hasL = right.some(function (it) { return it.text.length >= 4 && it.x - rcLeft < rcW * 0.30 })
+        var hasR = right.some(function (it) { return it.text.length >= 4 && rcRight - it.x2 < rcW * 0.30 })
+        if (!(hasL && hasR)) return
+        // 取最靠右的合格线：列表完整归左丢弃，聊天区尽量完整保留
+        bestAny = x0
+        if (straddle === 0) bestClean = x0
+      })
+      return bestClean || bestAny
+    }
+    var splitX = detectSplit(clean)
+    var layout = splitX > 0 ? 'split' : 'single'
+    var pane = { left: splitX, right: imgW, top: 0, bottom: imgH }
+    var paneW = pane.right - pane.left
+    var paneH = pane.bottom - pane.top
+
+    // 3) 只保留聊天区的行，再剔除底部输入区（草稿 + 发送）
+    var inPane = clean.filter(function (it) { return it.cx >= pane.left && it.x2 <= pane.right + 2 })
+    var bottomBandY = pane.bottom - paneH * 0.14
+    // 判定底部输入区要参考「原始行」：「发送」按钮会被全局噪音过滤先移除，
+    // 若只统计 clean 后的行，「草稿 + 发送」会只剩 1 行，底部带保护不触发，草稿泄漏。
+    // 这里把「发送」按钮算作有效行；时间戳/已读等噪音仍不计入，避免误删最后一条真实消息。
+    var rawInPane = withCoords.filter(function (it) { return it.cx >= pane.left && it.x2 <= pane.right + 2 })
+    var bottomCount = rawInPane.filter(function (it) {
+      if (it.y <= bottomBandY) return false
+      if (/发送/.test(it.text)) return true
+      return !isGlobalNoise(it)
+    }).length
+    var kept = inPane.filter(function (it) {
+      // 仅当底部有 ≥2 行时才整片丢弃输入区，避免误删最后一条消息
+      return !(bottomCount >= 2 && it.y > bottomBandY)
+    })
+    var dropped = droppedGlobal + (inPane.length - kept.length)
+
+    // 4) 按垂直邻近度聚成气泡消息，按左右对齐判角色
+    kept.sort(function (a, b) { return a.y - b.y || a.x - b.x })
+    var lineHeights = kept.map(function (it) { return it.h }).filter(function (h) { return h > 0 })
+    var medianH = median(lineHeights) || 16
+    var gapThreshold = medianH * 1.35
+    var clusters = []
+    var cur = null
+    kept.forEach(function (it) {
+      if (!cur) { cur = { items: [it], maxY2: it.y2, lastX: it.x }; return }
+      var gap = it.y - cur.maxY2
+      var xClose = Math.abs(it.x - cur.lastX) < paneW * 0.45
+      if (gap <= gapThreshold && xClose) {
+        cur.items.push(it)
+        cur.maxY2 = Math.max(cur.maxY2, it.y2)
+        cur.lastX = it.x
+      } else {
+        clusters.push(cur)
+        cur = { items: [it], maxY2: it.y2, lastX: it.x }
+      }
+    })
+    if (cur) clusters.push(cur)
+
+    var messages = []
+    var lastRole = 'them'
+    var paneMid = pane.left + paneW / 2
+    var deadBand = paneW * 0.06
+    clusters.forEach(function (c) {
+      c.items.sort(function (a, b) { return a.y - b.y || a.x - b.x })
+      var minX = Infinity, maxX2 = 0
+      var texts = []
+      c.items.forEach(function (it) {
+        minX = Math.min(minX, it.x)
+        maxX2 = Math.max(maxX2, it.x2)
+        texts.push(it.text)
+      })
+      var text = normalize(texts.join(''))
+      if (!text) return
+      var cx = (minX + maxX2) / 2
+      // 角色按气泡中心在窗格左半/右半判定：对方永远在左、我永远在右。
+      // 窗口缩放时气泡边距比例会变，用边距阈值不稳；中心位置在任何窗宽下都可靠。
+      // 只有气泡正好居中（落在中间死区）时才用交替兜底。
+      var role
+      if (cx > paneMid + deadBand) role = 'me'
+      else if (cx < paneMid - deadBand) role = 'them'
+      else role = lastRole === 'them' ? 'me' : 'them'
+      lastRole = role
+      messages.push({ role: role, text: text })
+    })
+
+    return {
+      messages: dedupConsecutive(messages).slice(-24),
+      layout: layout,
+      pane: pane,
+      dropped: dropped
+    }
   }
 
   /* ---------------- 上下文分析 ---------------- */
@@ -705,6 +930,7 @@
     parseConversation: parseConversation,
     cleanTranscript: cleanTranscript,
     transcriptText: transcriptText,
+    extractConversation: extractConversation,
     detectEmotion: detectEmotion,
     detectNeeds: detectNeeds,
     detectObjection: detectObjection,

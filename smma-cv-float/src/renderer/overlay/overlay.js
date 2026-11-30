@@ -322,12 +322,13 @@
     edHint.textContent = '正在读取当前窗口…'
     try {
       var r = await smma.readScreenOnce()
-      if (!r || !r.lines || !r.lines.length) throw new Error('框选区域没识别到文字')
+      var count = r && r.messages && r.messages.length ? r.messages.length : (r && r.lines ? r.lines.length : 0)
+      if (!count) throw new Error('框选区域没识别到对话')
       ctxText.textContent = r.text
       ctxDirty = false
       setCtxStatus('green')
-      edHint.textContent = '识别到 ' + r.lines.length + ' 行 · 生成中…'
-      await run({ text: r.text, contextText: '' })
+      edHint.textContent = '识别到 ' + count + ' 条对话 · 生成中…'
+      await run(Object.assign({ contextText: '' }, r.messages ? { messages: r.messages } : { text: r.text }))
       toast('已重读当前窗口')
     } catch (e) {
       setCtxStatus('coral')
@@ -345,12 +346,14 @@
     toast('已粘贴，正在识别…')
     try {
       var r = await smma.readClipboardImage()
-      if (!r || !r.lines || !r.lines.length) throw new Error('截图里没识别到文字')
+      var count = r && r.messages && r.messages.length ? r.messages.length : (r && r.lines ? r.lines.length : 0)
+      if (!count) throw new Error('截图里没识别到对话')
       ctxText.textContent = r.text
       ctxDirty = false
       setCtxStatus('green')
-      edHint.textContent = '识别到 ' + r.lines.length + ' 行 · 生成中…'
-      await run({ text: r.text, contextText: '' })
+      edHint.textContent = '识别到 ' + count + ' 条对话 · 生成中…'
+      await run(Object.assign({ contextText: '' }, r.messages ? { messages: r.messages } : { text: r.text }))
+      if (r.dropped) toast('已自动过滤 ' + r.dropped + ' 行列表/界面噪音')
     } catch (e) {
       setCtxStatus('coral')
       toast(e.message || '剪贴板里没有可识别的图片')

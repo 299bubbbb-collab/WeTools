@@ -357,13 +357,31 @@ async function captureForOcr(region) {
   }
   let file = ''
   try {
-    file = await captureRegion(region)
-    return await recognize(file, cfg.ocr)
+    const cap = await captureRegion(region)
+    file = cap.file
+    const ocr = await recognize(file, cfg.ocr)
+    return Object.assign({}, ocr, { width: cap.width, height: cap.height })
   } finally {
     if (file) { try { fs.unlinkSync(file) } catch (e) {} }
     if (hidden) {
       try { overlayWin.setOpacity(Number(cfg.overlay.opacity) || 1) } catch (e) {}
     }
+  }
+}
+
+// OCR 原始行（带坐标）→ 提取真实对话消息 + 展示用文本
+function extractOcr(ocr, dims) {
+  const ext = Engine.extractConversation(ocr && ocr.lines, dims || {})
+  const lines = ext.messages.map(function (m) {
+    return (m.role === 'me' ? '我：' : '对方：') + m.text
+  })
+  return {
+    provider: (ocr && ocr.provider) || 'off',
+    messages: ext.messages,
+    lines: lines,
+    text: lines.join('\n'),
+    layout: ext.layout,
+    dropped: ext.dropped
   }
 }
 
@@ -378,18 +396,18 @@ async function tick() {
     const ocr = await captureForOcr(cfg.capture.region)
     session.provider = ocr.provider
     if (ocr.provider === 'off') throw new Error('OCR 不可用：请安装 tesseract，或使用 Windows 自带 OCR')
-    const lines = Engine.cleanTranscript(ocr.lines, 40)
-    if (!lines.length) throw new Error('区域里没识别到文字，调整框选范围后重试')
-    const messages = Engine.parseConversation(lines)
-    session.messages = messages
+    const ext = extractOcr(ocr, { width: ocr.width, height: ocr.height })
+    if (!ext.messages.length) throw new Error('区域里没识别到对话，调整框选范围后重试')
+    session.messages = ext.messages
     await analyze({
-      messages: messages,
+      messages: ext.messages,
       draft: cfg.last.draft,
       identity: cfg.last.identity,
       useModel: false
     })
     pushState()
-    log('info', '识别 ' + lines.length + ' 行 · ' + session.analysis.scenario.name +
+    log('info', '识别 ' + ext.messages.length + ' 条对话（' + ext.layout +
+      '，丢弃' + ext.dropped + ' 行噪音）· ' + session.analysis.scenario.name +
       ' · 情绪' + session.analysis.context.emotion.name)
   } catch (e) {
     session.error = e.message
@@ -528,10 +546,10 @@ function registerIpc() {
     fs.writeFileSync(file, image.toPNG())
     const provider = resolveProvider(cfg.ocr)
     if (provider === 'off') throw new Error('OCR 不可用：请安装 tesseract 或使用 Windows')
+    const size = image.getSize()
     try {
       const ocr = await recognize(file, cfg.ocr)
-      const lines = Engine.cleanTranscript(ocr.lines, 40)
-      return { provider: ocr.provider, lines: lines, text: lines.join('\n') }
+      return extractOcr(ocr, { width: size.width, height: size.height })
     } finally {
       try { fs.unlinkSync(file) } catch (e) {}
     }
@@ -544,8 +562,7 @@ function registerIpc() {
     const provider = resolveProvider(cfg.ocr)
     if (provider === 'off') throw new Error('OCR 不可用：请安装 tesseract 或使用 Windows')
     const ocr = await captureForOcr(cfg.capture.region)
-    const lines = Engine.cleanTranscript(ocr.lines, 40)
-    return { provider: ocr.provider, lines: lines, text: lines.join('\n') }
+    return extractOcr(ocr, { width: ocr.width, height: ocr.height })
   })
 
   ipcMain.handle('model:test', async function () {

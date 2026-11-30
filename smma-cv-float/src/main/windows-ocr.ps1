@@ -44,4 +44,33 @@ if ($null -eq $engine) {
 }
 
 $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-$result.Lines | ForEach-Object { $_.Text }
+
+# 输出每行的文本 + 包围盒（像素坐标，相对图片左上角），便于上层做布局提取
+$rows = @()
+foreach ($line in $result.Lines) {
+  $x = [int]::MaxValue
+  $y = [int]::MaxValue
+  $x2 = 0
+  $y2 = 0
+  $words = New-Object System.Collections.Generic.List[string]
+  foreach ($w in $line.Words) {
+    $r = $w.BoundingRect
+    if ($r.X -lt $x) { $x = $r.X }
+    if ($r.Y -lt $y) { $y = $r.Y }
+    $ex = $r.X + $r.Width
+    $ey = $r.Y + $r.Height
+    if ($ex -gt $x2) { $x2 = $ex }
+    if ($ey -gt $y2) { $y2 = $ey }
+    $words.Add($w.Text)
+  }
+  if ($words.Count -gt 0) {
+    if ($x -eq [int]::MaxValue) { $x = 0 }
+    if ($y -eq [int]::MaxValue) { $y = 0 }
+    $rows += [pscustomobject]@{ t = ($words -join ''); x = $x; y = $y; w = ($x2 - $x); h = ($y2 - $y) }
+  }
+}
+if ($rows.Count -eq 0) {
+  Write-Output "[]"
+} else {
+  @($rows) | ConvertTo-Json -Compress
+}

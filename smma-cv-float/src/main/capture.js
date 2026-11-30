@@ -102,7 +102,7 @@ async function captureRegion(region) {
   image = image.crop(crop)
   const file = path.join(tmpDir(), 'shot-' + Date.now() + '.png')
   fs.writeFileSync(file, image.toPNG())
-  return file
+  return { file: file, width: crop.width, height: crop.height }
 }
 
 module.exports = { selectRegion, captureRegion }
